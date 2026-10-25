@@ -14,7 +14,7 @@ import {
   OFFICES, RATING_VAR, cityRaceMap, electionYears, isValidHistory, racesFor, summarize,
   type History, type Office,
 } from "@/lib/elections";
-import { runCycle, loadSimulator } from "@/lib/pyodide-sim";
+import { runCycle, loadSimulator, gzip, gunzip } from "@/lib/pyodide-sim";
 
 export const Route = createFileRoute("/")({
   head: () => ({
