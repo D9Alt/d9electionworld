@@ -9,5 +9,5 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- The election engine is the user's original Python file (public/sim/NorCal_Simulator_Full.py), run unchanged in the browser via Pyodide (src/lib/pyodide-sim.ts); never port its logic to TS, so results always match the user's code.
-- Each user's NorCal.json is stored verbatim as text (simulations.history_text) so exports keep the simulator's exact format and key order.
+- The election engine is the user's original Python files (public/sim/NorCal_Simulator_Full.py + norcal_property_builder.py), run unchanged in the browser via Pyodide (src/lib/pyodide-sim.ts); never port its logic to TS, so results always match the user's code.
+- Each user's NorCal.json (~100MB with property data) is stored byte-for-byte, gzipped, in the private `simulations` storage bucket at `<uid>/NorCal.json.gz`, so exports keep the simulator's exact format; the simulations table is legacy fallback only.

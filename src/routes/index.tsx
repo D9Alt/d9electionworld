@@ -14,7 +14,7 @@ import {
   OFFICES, RATING_VAR, cityRaceMap, electionYears, isValidHistory, racesFor, summarize,
   type History, type Office,
 } from "@/lib/elections";
-import { runCycle, loadSimulator } from "@/lib/pyodide-sim";
+import { runCycle, loadSimulator, gzip, gunzip } from "@/lib/pyodide-sim";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -35,13 +35,24 @@ const LEGEND = ["Solid Blue", "Likely Blue", "Lean Blue", "Very Close Blue", "Ve
 function Index() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [historyText, setHistoryText] = useState<string | null>(null);
+  // Raw NorCal.json bytes exactly as the simulator wrote them, plus the slim parsed view the maps need.
+  const [raw, setRaw] = useState<Uint8Array | null>(null);
+  const [history, setHistory] = useState<History | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState("");
   const [office, setOffice] = useState<Office>("Representative");
   const [year, setYear] = useState<number | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const historyText = raw;
+  const storagePath = user ? `${user.id}/NorCal.json.gz` : "";
+
+  function applyRaw(bytes: Uint8Array | null) {
+    setRaw(bytes);
+    if (!bytes) { setHistory(null); return; }
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    setHistory({ year: parsed.year, election_history: parsed.election_history });
+  }
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
@@ -50,17 +61,20 @@ function Index() {
   }, []);
 
   useEffect(() => {
-    if (!user) { setHistoryText(null); return; }
+    if (!user) { applyRaw(null); return; }
     loadSimulator().catch(() => {});
-    supabase.from("simulations").select("history_text").eq("user_id", user.id).maybeSingle().then(({ data, error }) => {
-      if (error) toast.error("Couldn't load your saved simulation");
-      setHistoryText(data?.history_text ?? null);
-    });
+    (async () => {
+      setBusy("Loading your simulation…");
+      try {
+        const { data } = await supabase.storage.from("simulations").download(`${user.id}/NorCal.json.gz`);
+        if (data) { applyRaw(await gunzip(data)); return; }
+        const { data: row } = await supabase.from("simulations").select("history_text").eq("user_id", user.id).maybeSingle();
+        applyRaw(row?.history_text ? new TextEncoder().encode(row.history_text) : null);
+      } catch { toast.error("Couldn't load your saved simulation"); }
+      finally { setBusy(null); }
+    })();
   }, [user]);
 
-  const history = useMemo<History | null>(() => {
-    try { return historyText ? JSON.parse(historyText) : null; } catch { return null; }
-  }, [historyText]);
   const years = useMemo(() => electionYears(history), [history]);
   useEffect(() => { setYear(years.length ? years[years.length - 1]! : null); }, [years]);
 
@@ -69,21 +83,24 @@ function Index() {
   const totals = summarize(races);
   const nextYear = history?.year ?? 2026;
 
-  async function persist(text: string | null) {
+  async function persist(bytes: Uint8Array | null) {
     if (!user) return;
-    const { error } = text === null
-      ? await supabase.from("simulations").delete().eq("user_id", user.id)
-      : await supabase.from("simulations").upsert({ user_id: user.id, history_text: text, updated_at: new Date().toISOString() });
+    await supabase.from("simulations").delete().eq("user_id", user.id);
+    const { error } = bytes === null
+      ? await supabase.storage.from("simulations").remove([storagePath])
+      : await supabase.storage.from("simulations").upload(storagePath, await gzip(bytes), { upsert: true, contentType: "application/gzip" });
     if (error) toast.error("Couldn't save to your account");
   }
 
   async function simulate() {
-    setBusy(`Simulating ${nextYear}…`);
+    setBusy(`Simulating ${nextYear} (≈20s)…`);
+    await new Promise((r) => setTimeout(r, 50));
     try {
-      const out = await runCycle(historyText);
-      setHistoryText(out.historyText);
+      const out = await runCycle(raw);
+      applyRaw(out.history);
       setLog(out.log);
-      await persist(out.historyText);
+      setBusy("Saving…");
+      await persist(out.history);
       toast.success(`${nextYear} elections complete`);
     } catch (e) {
       console.error(e);
@@ -92,27 +109,29 @@ function Index() {
   }
 
   function exportJson() {
-    if (!historyText) return;
-    const url = URL.createObjectURL(new Blob([historyText], { type: "application/json" }));
+    if (!raw) return;
+    const url = URL.createObjectURL(new Blob([raw as BlobPart], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url; a.download = "NorCal.json"; a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function importJson(file: File) {
-    const text = await file.text();
+    setBusy("Importing…");
     try {
-      const parsed = JSON.parse(text);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const parsed = JSON.parse(new TextDecoder().decode(bytes));
       if (!isValidHistory(parsed)) throw new Error();
-      setHistoryText(text);
+      applyRaw(bytes);
       setLog("");
-      await persist(text);
+      await persist(bytes);
       toast.success(`Imported — next election is ${parsed.year}`);
     } catch { toast.error("That file isn't a NorCal simulator JSON"); }
+    finally { setBusy(null); }
   }
 
   async function clearAll() {
-    setHistoryText(null); setLog(""); await persist(null);
+    applyRaw(null); setLog(""); await persist(null);
     toast.success("All results cleared — starting over at 2026");
   }
 
