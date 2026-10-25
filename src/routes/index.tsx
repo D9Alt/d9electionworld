@@ -81,7 +81,7 @@ function Index() {
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
   const cityRaces = useMemo(() => cityRaceMap(races, office), [races, office]);
   const totals = summarize(races);
-  const nextYear = history?.year ?? 2026;
+  const nextYear = history?.year ?? 2226;
 
   async function persist(bytes: Uint8Array | null) {
     if (!user) return;
@@ -132,7 +132,7 @@ function Index() {
 
   async function clearAll() {
     applyRaw(null); setLog(""); await persist(null);
-    toast.success("All results cleared — starting over at 2026");
+    toast.success("All results cleared — starting over at 2226");
   }
 
   if (!authReady) return <div className="min-h-screen bg-background" />;
@@ -144,7 +144,7 @@ function Index() {
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Republic of Northern California</p>
           <h1 className="mt-2 font-display text-5xl font-extrabold">Election Simulator</h1>
-          <p className="mt-3 text-muted-foreground">Sign in to run elections, starting in 2026.</p>
+          <p className="mt-3 text-muted-foreground">Sign in to run elections, starting in 2226.</p>
         </div>
         <Button size="lg" onClick={async () => {
           const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
@@ -172,7 +172,7 @@ function Index() {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Clear all results?</AlertDialogTitle>
-                <AlertDialogDescription>Every election, politician and year will be deleted and the simulation restarts at 2026. Export first if you want a copy.</AlertDialogDescription>
+                <AlertDialogDescription>Every election, politician and year will be deleted and the simulation restarts at 2226. Export first if you want a copy.</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -190,7 +190,7 @@ function Index() {
       {!history ? (
         <section className="py-20 text-center">
           <p className="font-display text-2xl">No elections yet.</p>
-          <p className="mt-2 text-muted-foreground">Press “Simulate 2026” to run the first cycle, or import a saved NorCal.json.</p>
+          <p className="mt-2 text-muted-foreground">Press “Simulate 2226” to run the first cycle, or import a saved NorCal.json.</p>
         </section>
       ) : (
         <>
