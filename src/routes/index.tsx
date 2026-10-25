@@ -93,7 +93,7 @@ function Index() {
   }
 
   async function simulate() {
-    setBusy(`Simulating ${nextYear}…`);
+    setBusy(`Simulating ${nextYear} (≈20s)…`);
     await new Promise((r) => setTimeout(r, 50));
     try {
       const out = await runCycle(raw);
