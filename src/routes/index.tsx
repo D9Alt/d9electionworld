@@ -81,7 +81,7 @@ function Index() {
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
   const cityRaces = useMemo(() => cityRaceMap(races, office), [races, office]);
   const totals = summarize(races);
-  const nextYear = history?.year ?? 2026;
+  const nextYear = history?.year ?? 2226;
 
   async function persist(bytes: Uint8Array | null) {
     if (!user) return;

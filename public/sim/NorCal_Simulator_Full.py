@@ -529,7 +529,7 @@ def ensure_ideology_data(history_data):
 
 
 HISTORY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "NorCal.json")
-STARTING_YEAR = 2026
+STARTING_YEAR = 2226
 
 RETIREMENT_DEATH_START_AGE = 80
 RETIREMENT_DEATH_CERTAIN_AGE = 110
