@@ -16,17 +16,20 @@ export type Database = {
     Tables: {
       simulations: {
         Row: {
-          history: Json
+          history: Json | null
+          history_text: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
-          history: Json
+          history?: Json | null
+          history_text?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
-          history?: Json
+          history?: Json | null
+          history_text?: string | null
           updated_at?: string
           user_id?: string
         }
