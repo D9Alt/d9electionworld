@@ -21,7 +21,7 @@ describe("flips", () => {
         ],
       },
     };
-    expect(racesFor(h, 2028, "Representative")[0].flipped).toBe(true);
-    expect(racesFor(h, 2026, "Representative")[0].flipped).toBe(false);
+    expect(racesFor(h, 2028, "Representative")[0]!.flipped).toBe(true);
+    expect(racesFor(h, 2026, "Representative")[0]!.flipped).toBe(false);
   });
 });

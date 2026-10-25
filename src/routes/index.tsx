@@ -62,7 +62,7 @@ function Index() {
     try { return historyText ? JSON.parse(historyText) : null; } catch { return null; }
   }, [historyText]);
   const years = useMemo(() => electionYears(history), [history]);
-  useEffect(() => { setYear(years.length ? years[years.length - 1] : null); }, [years]);
+  useEffect(() => { setYear(years.length ? years[years.length - 1]! : null); }, [years]);
 
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
   const cityRaces = useMemo(() => cityRaceMap(races, office), [races, office]);

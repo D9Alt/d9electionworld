@@ -71,8 +71,8 @@ export function racesFor(h: History | null, year: number, office: Office): RaceV
     const sorted = [...races].sort((a, b) => a.year - b.year);
     const idx = sorted.findIndex((r) => r.year === year);
     if (idx < 0) continue;
-    const r = sorted[idx];
-    const prev = idx > 0 ? sorted[idx - 1].winner_party : null;
+    const r = sorted[idx]!;
+    const prev = idx > 0 ? sorted[idx - 1]!.winner_party : null;
     out.push({
       ...r,
       seatId,
