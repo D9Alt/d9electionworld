@@ -1,11 +1,15 @@
-// Runs the user's original Python simulator unchanged, in the browser via Pyodide.
+// Runs the user's original Python simulator + property builder unchanged, in the browser via Pyodide.
 const PYODIDE_VERSION = "0.26.4";
 const BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const DIR = "/home/pyodide";
+const HISTORY = `${DIR}/NorCal.json`;
 
 type Py = {
   runPython: (code: string) => unknown;
-  FS: { writeFile: (p: string, d: string) => void; readFile: (p: string, o: { encoding: "utf8" }) => string };
-  globals: { set: (k: string, v: unknown) => void };
+  FS: {
+    writeFile: (p: string, d: string | Uint8Array) => void;
+    readFile: (p: string) => Uint8Array;
+  };
 };
 
 let ready: Promise<Py> | null = null;
@@ -25,27 +29,26 @@ export function loadSimulator(): Promise<Py> {
   ready = (async () => {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
-    const src = await fetch("/sim/NorCal_Simulator_Full.py").then((r) => r.text());
-    py.FS.writeFile("/home/pyodide/norcal_sim.py", src);
+    const [sim, builder] = await Promise.all([
+      fetch("/sim/NorCal_Simulator_Full.py").then((r) => r.text()),
+      fetch("/sim/norcal_property_builder.py").then((r) => r.text()),
+    ]);
+    py.FS.writeFile(`${DIR}/norcal_sim.py`, sim);
+    py.FS.writeFile(`${DIR}/norcal_property_builder.py`, builder);
     py.runPython(`
-import sys, io, os, json, contextlib, importlib
-sys.path.insert(0, "/home/pyodide")
+import sys, io, os, contextlib, importlib
+sys.path.insert(0, "${DIR}")
 import norcal_sim
-def _run_cycle(history_text):
-    path = "/home/pyodide/NorCal.json"
-    if os.path.exists(path):
-        os.remove(path)
-    if history_text:
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(history_text)
+def _run_cycle(has_history):
+    if not has_history and os.path.exists("${HISTORY}"):
+        os.remove("${HISTORY}")
     importlib.reload(norcal_sim)
-    norcal_sim.PROPERTY_OPTIONS["skip"] = True
-    norcal_sim.HISTORY_FILE = path
+    norcal_sim.PROPERTY_OPTIONS["skip"] = False
+    norcal_sim.HISTORY_FILE = "${HISTORY}"
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         norcal_sim.main("ideology-and-elections")
-    with open(path, encoding="utf-8") as f:
-        return json.dumps([f.read(), buf.getvalue()])
+    return buf.getvalue()
 `);
     return py;
   })();
@@ -53,11 +56,17 @@ def _run_cycle(history_text):
   return ready;
 }
 
-/** Runs one election cycle. Returns the new NorCal.json text (indent=4, same as the simulator writes) and the printed log. */
-export async function runCycle(historyText: string | null): Promise<{ historyText: string; log: string }> {
+/** Runs one election cycle (elections + property update). Input/output are the raw NorCal.json bytes exactly as the simulator writes them. */
+export async function runCycle(history: Uint8Array | null): Promise<{ history: Uint8Array; log: string }> {
   const py = await loadSimulator();
-  py.globals.set("_input_text", historyText ?? "");
-  const out = py.runPython("_run_cycle(_input_text)") as string;
-  const [h, log] = JSON.parse(out) as [string, string];
-  return { historyText: h, log };
+  if (history) py.FS.writeFile(HISTORY, history);
+  const log = py.runPython(`_run_cycle(${history ? "True" : "False"})`) as string;
+  return { history: py.FS.readFile(HISTORY), log };
+}
+
+export async function gzip(data: Uint8Array): Promise<Blob> {
+  return new Response(new Blob([data as BlobPart]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
+}
+export async function gunzip(blob: Blob): Promise<Uint8Array> {
+  return new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }
