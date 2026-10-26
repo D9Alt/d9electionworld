@@ -1,0 +1,143 @@
+// Cached loaders for the compressed seed data shipped in /public/data.
+// Each asset is fetched + gunzipped + parsed at most once per session.
+import type { History, RaceRecord } from "./elections";
+
+const cache = new Map<string, Promise<unknown>>();
+
+async function loadGz<T>(url: string): Promise<T> {
+  let p = cache.get(url);
+  if (!p) {
+    p = (async () => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Could not load ${url}`);
+      const buf = await new Response(res.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      return JSON.parse(new TextDecoder().decode(buf));
+    })();
+    cache.set(url, p);
+    p.catch(() => cache.delete(url));
+  }
+  return p as Promise<T>;
+}
+
+export interface ElectionsData {
+  year: number;
+  election_history: Record<string, RaceRecord[]>;
+  past_elections: PastElection[];
+  city_pvi: Record<string, number>;
+}
+export interface PastElection {
+  year: number;
+  environment: string;
+  environment_strength: number;
+  governor_elections_held: boolean;
+  senate_class: number;
+  presidential_election_held: boolean;
+}
+
+export interface Property {
+  id: string;
+  type: string;
+  category?: string | null;
+  address: string;
+  street?: string;
+  city: string;
+  state: string;
+  zone?: string;
+  year_built?: number;
+  stories?: number;
+  tier?: string;
+  living_area_sqft?: number;
+  floor_area_sqft?: number;
+  bedrooms?: number;
+  bathrooms_total?: number;
+  household_size?: number;
+  assessed_value?: number;
+  estate_class?: string;
+  employees?: number;
+  features?: string[];
+  description?: string;
+  terrain?: { band?: string; elevation_ft?: number; distance_to_water_m?: number };
+  construction?: { walls?: string; roof?: string; style?: string; build_quality?: string; solar_kw?: number; security?: string };
+  plot?: { area_hectares?: number };
+  location?: { lat?: number; lon?: number };
+}
+export interface PropertiesData {
+  info: Record<string, unknown>;
+  cities: Record<string, { city: string; state: string; population: number; is_state_capital?: boolean; is_federal_capital_district?: boolean; properties: Record<string, Property> }>;
+}
+
+export interface Person {
+  name: string;
+  gender?: string;
+  party?: string;
+  quality?: number;
+  birth_year?: number;
+  age?: number;
+  home_state?: string;
+  home_city?: string;
+  death_year?: number;
+  retired?: boolean;
+  career_status?: string;
+  religion?: string;
+  net_worth?: number;
+  pre_politics_career?: string;
+  university?: string;
+  ideology?: { overall?: number; classification?: string; social?: number; economic?: number; foreign?: number };
+  residence?: { property_id?: string; address?: string; city?: string; state?: string; estate_class?: string };
+}
+
+export interface Officeholder {
+  office: string;
+  seat: string;
+  seat_id: string;
+  name: string;
+  party: string;
+  start_year: number;
+  end_year: number;
+  home_city?: string;
+  home_state?: string;
+  quality?: number;
+}
+export interface SeatHolder {
+  name: string;
+  party: string;
+  start_year: number;
+  end_year: number;
+  home_city?: string;
+}
+export interface CurrentOfficer {
+  name: string;
+  party: string;
+  age?: number;
+  home_city?: string;
+  home_state?: string;
+  terms?: number;
+  first_elected?: number;
+  next_election?: number;
+  career?: string;
+}
+export interface PoliticalData {
+  seat_history: Record<string, SeatHolder[]>;
+  all_officeholders: Officeholder[];
+  representatives: Record<string, CurrentOfficer>;
+  governors: Record<string, CurrentOfficer>;
+  senators: Record<string, CurrentOfficer>;
+  president: CurrentOfficer;
+  vice_president: CurrentOfficer;
+}
+
+export const loadElections = () => loadGz<ElectionsData>("/data/elections.json.gz");
+export const loadProperties = () => loadGz<PropertiesData>("/data/properties.json.gz");
+export const loadPeople = () => loadGz<Record<string, Person>>("/data/people.json.gz");
+export const loadPolitical = () => loadGz<PoliticalData>("/data/political.json.gz");
+
+/** Full 96MB simulation state — only fetched when actually simulating or exporting. */
+export async function loadSeedBytes(): Promise<Uint8Array> {
+  const res = await fetch("/data/seed.json.gz");
+  if (!res.ok) throw new Error("Could not load the seed data");
+  return new Uint8Array(await new Response(res.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+}
+
+export function slimHistory(e: ElectionsData): History {
+  return { year: e.year, election_history: e.election_history };
+}
