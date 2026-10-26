@@ -220,7 +220,7 @@ function HouseDetail({ p, residents, onPickPerson }: { p: Property; residents: P
   );
 }
 
-function IdeologyBar({ label, value }: { label: string; value?: number }) {
+function IdeologyBar({ label, value }: { label: string; value?: number | undefined }) {
   if (value == null) return null;
   return (
     <div className="flex items-center gap-2 text-xs">
