@@ -1,4 +1,6 @@
 import { NorCalMap } from "@/components/NorCalMap";
+import { Fragment } from "react";
+import { RecordFields } from "@/components/RecordFields";
 import { RATING_VAR, type RaceView } from "@/lib/elections";
 
 const LEGEND = ["Solid Blue", "Likely Blue", "Lean Blue", "Very Close Blue", "Very Close Red", "Lean Red", "Likely Red", "Solid Red"];
@@ -44,25 +46,25 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
             <p className="font-display text-lg">{selected} — {sel.seatId.replace(" | ", ": ")}</p>
             <div className="mt-1 space-y-1">
               <p className="text-muted-foreground">{sel.rating}{sel.flipped ? ` · FLIP from ${sel.previousParty}` : ""} · {sel.incumbent_status}</p>
-              {sel.candidates.filter(Boolean).map((c) => (
-                <div key={c!.name} className="flex justify-between font-mono text-xs">
-                  <span>{c!.name === sel.winner ? "✓ " : ""}{c!.name} ({c!.party?.[0]}) · {c!.city}</span>
-                  <span>{c!.percent?.toFixed(1)}%</span>
+              {sel.candidates.map((c, i) => c ? (
+                <div key={`${c.name}:${i}`} className="flex justify-between gap-2 font-mono text-xs">
+                  <a className="hover:underline" href={`/lookup?person=${encodeURIComponent(c.name)}`}>{c.name === sel.winner ? "✓ " : ""}{c.name} ({c.party?.[0]}) · {c.city}</a>
+                  <span>{c.percent?.toFixed(1)}%</span>
                 </div>
-              ))}
+              ) : null)}
             </div>
           </div>
         )}
       </div>
 
-      <div className="overflow-hidden rounded-sm border bg-card shadow-sm">
+      <div className="min-w-0 overflow-x-auto rounded-sm border bg-card shadow-sm">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left font-mono text-xs uppercase">
             <tr><th className="p-2">Seat</th><th className="p-2">Winner</th><th className="p-2 text-right">Margin</th></tr>
           </thead>
           <tbody>
             {[...races].sort((a, b) => a.seat.localeCompare(b.seat)).map((r) => (
-              <tr key={r.seatId} className="border-t transition-colors hover:bg-muted/50">
+              <Fragment key={r.seatId}><tr className="border-t transition-colors hover:bg-muted/50">
                 <td className="p-2">
                   <span className="mr-2 inline-block h-2.5 w-2.5" style={{ background: RATING_VAR[r.rating] }} />
                   {r.seat}
@@ -71,7 +73,7 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
                 </td>
                 <td className="p-2">{r.winner ?? "—"} <span className={r.winner_party === "Democrat" ? "text-dem" : "text-rep"}>({r.winner_party?.[0]})</span></td>
                 <td className="p-2 text-right font-mono">{r.margin.toFixed(1)}%</td>
-              </tr>
+              </tr><tr><td colSpan={3} className="px-2 pb-2"><details><summary className="cursor-pointer text-xs text-muted-foreground">Candidates & full race record</summary><div className="py-2">{r.candidates.map((candidate, index) => candidate ? <a key={index} className="mb-1 block text-sm hover:underline" href={`/lookup?person=${encodeURIComponent(candidate.name)}`}>{candidate.name} · {candidate.party} · {candidate.percent?.toFixed(2) ?? "—"}%</a> : null)}<RecordFields value={r} /></div></details></td></tr></Fragment>
             ))}
             {!races.length && <tr><td colSpan={3} className="p-4 text-center text-muted-foreground">No {office.toLowerCase()} races in {year}.</td></tr>}
           </tbody>
