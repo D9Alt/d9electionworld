@@ -7,5 +7,7 @@
 - [x] Clean navigation and compact election-year controls
 - [x] Implement stay-signed-in; verify import/export, saved reload and confirmed reset
 - [x] Run record tests and desktop/mobile checks
+- [x] World database page: every officeholder, every election, every city with population and registration lean
+- [x] Map hover tooltips with full per-candidate percent results
 
 Deferred: second map and world selection menu (next request).
