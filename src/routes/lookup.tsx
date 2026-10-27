@@ -122,8 +122,8 @@ function LookupPage() {
         {loading ? (
           <div className="mt-6 grid gap-4 lg:grid-cols-2"><Skeleton className="h-80" /><Skeleton className="h-80" /></div>
         ) : (
-          <div className="mt-5 grid gap-6 lg:grid-cols-2">
-            <div className="overflow-hidden rounded-sm border bg-card shadow-sm">
+          <div className="mt-5 grid items-start gap-6 lg:grid-cols-2">
+            <div className="min-w-0 overflow-hidden rounded-sm border bg-card shadow-sm">
               <div className="border-b bg-muted px-3 py-2 font-mono text-xs uppercase text-muted-foreground">
                 {mode === "houses" ? `${houseResults.length.toLocaleString()} properties` : `${peopleResults.length.toLocaleString()} residents`}
               </div>
@@ -155,7 +155,7 @@ function LookupPage() {
               <div className="flex items-center justify-between border-t p-2"><Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button><span className="font-mono text-xs">{page + 1} / {Math.max(1, Math.ceil((mode === "houses" ? houseResults.length : peopleResults.length) / 50))}</span><Button size="sm" variant="ghost" disabled={(page + 1) * 50 >= (mode === "houses" ? houseResults.length : peopleResults.length)} onClick={() => setPage((p) => p + 1)}>Next</Button></div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               {selHouse && <HouseDetail p={selHouse} residents={residents} onPickPerson={(p) => { setSelPerson(p); setSelHouse(null); }} />}
               {selPerson && <PersonDetail p={selPerson} onPickHouse={(id) => {
                 const h = props?.find((x) => x.id === id);
@@ -180,7 +180,7 @@ function Row({ k, v }: { k: string; v?: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 border-b border-dashed py-1 text-sm last:border-0">
       <span className="text-muted-foreground">{k}</span>
-      <span className="text-right font-medium">{v}</span>
+      <span className="min-w-0 break-words text-right font-medium">{v}</span>
     </div>
   );
 }
@@ -222,7 +222,7 @@ function HouseDetail({ p, residents, onPickPerson }: { p: Property; residents: P
       <div className="mt-4">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Known residents</p>
         {residents.length ? residents.map((r) => (
-          <Button variant="ghost" key={r.name} onClick={() => onPickPerson(r)} className="mt-1 block w-full rounded-sm border px-2 py-1 text-left text-sm transition-colors hover:bg-muted/60">
+          <Button variant="ghost" key={r.name} onClick={() => onPickPerson(r)} className="mt-1 h-auto min-h-10 w-full justify-start whitespace-normal rounded-sm border px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60">
             {r.name} <span className={r.party === "Democrat" ? "text-dem" : "text-rep"}>({r.party?.[0]})</span>
             <span className="ml-2 text-muted-foreground">{r.career_status ?? "Active"}</span>
           </Button>
@@ -279,7 +279,7 @@ function PersonDetail({ p, onPickHouse }: { p: Person; onPickHouse: (id: string)
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Residence</p>
           <Button variant="ghost"
             onClick={() => p.residence?.property_id && onPickHouse(p.residence.property_id)}
-            className="mt-1 block w-full rounded-sm border px-2 py-1 text-left text-sm transition-colors hover:bg-muted/60"
+            className="mt-1 h-auto min-h-10 w-full justify-start whitespace-normal rounded-sm border px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60"
           >
             {p.residence.address}
             {p.residence.estate_class && <span className="ml-2 text-muted-foreground">{p.residence.estate_class}</span>}
