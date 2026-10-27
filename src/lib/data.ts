@@ -20,6 +20,7 @@ async function loadGz<T>(url: string): Promise<T> {
 }
 
 export interface ElectionsData {
+  [key: string]: unknown;
   year: number;
   election_history: Record<string, RaceRecord[]>;
   past_elections: PastElection[];
