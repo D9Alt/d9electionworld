@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -17,9 +16,11 @@ import {
   OFFICES, cityRaceMap, electionYears, isValidHistory, racesFor,
   type History, type Office,
 } from "@/lib/elections";
-import { runCycle, loadSimulator, gzip, gunzip } from "@/lib/pyodide-sim";
-import { loadElections, loadSeedBytes, slimHistory } from "@/lib/data";
-import { applyStaySignedIn, getStaySignedIn, setStaySignedIn } from "@/lib/stay-signed-in";
+import { runCycle, loadSimulator } from "@/lib/pyodide-sim";
+import { loadElections, slimHistory } from "@/lib/data";
+import { getStaySignedIn, setStaySignedIn } from "@/lib/stay-signed-in";
+import { useWorld } from "@/lib/world";
+import { YearPicker } from "@/components/YearPicker";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -36,12 +37,9 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  // Raw NorCal.json bytes exactly as the simulator wrote them; null = not fetched yet (view shows the seed's slim elections).
-  const [raw, setRaw] = useState<Uint8Array | null>(null);
-  const [history, setHistory] = useState<History | null>(null);
-  const [hasSave, setHasSave] = useState(false);
+  const { user, authReady, world, loading, hasSave, applyRaw, ensureRaw, persist } = useWorld();
+  const [seedHistory, setSeedHistory] = useState<History | null>(null);
+  const history = world ?? seedHistory;
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState("");
   const [office, setOffice] = useState<Office>("Representative");
@@ -49,69 +47,15 @@ function Index() {
   const [selected, setSelected] = useState<string | null>(null);
   const [stay, setStay] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
-  const rawRef = useRef<Uint8Array | null>(null);
-  const storagePath = user ? `${user.id}/NorCal.json.gz` : "";
-
-  function applyRaw(bytes: Uint8Array | null) {
-    rawRef.current = bytes;
-    setRaw(bytes);
-    if (!bytes) return;
-    const parsed = JSON.parse(new TextDecoder().decode(bytes));
-    setHistory({ year: parsed.year, election_history: parsed.election_history });
-  }
-
-  useEffect(() => {
-    applyStaySignedIn();
-    setStay(getStaySignedIn());
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
-    supabase.auth.getUser().then(({ data }) => { setUser(data.user); setAuthReady(true); });
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!user) { applyRaw(null); setHistory(null); setHasSave(false); return; }
-    loadSimulator().catch(() => {});
-    (async () => {
-      setBusy("Loading your simulation…");
-      try {
-        const { data } = await supabase.storage.from("simulations").download(`${user.id}/NorCal.json.gz`);
-        if (data) { applyRaw(await gunzip(data)); setHasSave(true); return; }
-        const { data: row } = await supabase.from("simulations").select("history_text").eq("user_id", user.id).maybeSingle();
-        if (row?.history_text) { applyRaw(new TextEncoder().encode(row.history_text)); setHasSave(true); return; }
-        // No save yet: show the built-in 2026–2224 history instantly; the full seed loads only when needed.
-        setHistory(slimHistory(await loadElections()));
-        setHasSave(false);
-      } catch { toast.error("Couldn't load your saved simulation"); }
-      finally { setBusy(null); }
-    })();
-  }, [user]);
+  useEffect(() => { setStay(getStaySignedIn()); loadElections().then((data) => setSeedHistory(slimHistory(data))).catch(() => toast.error("Couldn't load the election records")); }, []);
+  useEffect(() => { if (user) loadSimulator().catch(() => {}); }, [user?.id]);
 
   const years = useMemo(() => electionYears(history), [history]);
-  useEffect(() => { setYear(years.length ? years[years.length - 1]! : null); }, [years]);
+  useEffect(() => { setYear(years.at(-1) ?? null); }, [years]);
 
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
   const cityRaces = useMemo(() => cityRaceMap(races, office), [races, office]);
   const nextYear = history?.year ?? 2226;
-
-  /** Full simulation bytes — from memory, or fetched from the seed on first use. */
-  async function ensureRaw(): Promise<Uint8Array> {
-    if (rawRef.current) return rawRef.current;
-    setBusy("Loading the full world data (one time)…");
-    const bytes = await loadSeedBytes();
-    rawRef.current = bytes;
-    setRaw(bytes);
-    return bytes;
-  }
-
-  async function persist(bytes: Uint8Array | null) {
-    if (!user) return;
-    await supabase.from("simulations").delete().eq("user_id", user.id);
-    const { error } = bytes === null
-      ? await supabase.storage.from("simulations").remove([storagePath])
-      : await supabase.storage.from("simulations").upload(storagePath, await gzip(bytes), { upsert: true, contentType: "application/gzip" });
-    if (error) toast.error("Couldn't save to your account");
-    else setHasSave(bytes !== null);
-  }
 
   async function simulate() {
     setBusy(`Simulating ${nextYear} (≈20s)…`);
@@ -132,6 +76,7 @@ function Index() {
   }
 
   async function exportJson() {
+    setBusy("Preparing export…");
     try {
       const bytes = await ensureRaw();
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/json" }));
@@ -152,16 +97,19 @@ function Index() {
       setLog("");
       await persist(bytes);
       toast.success(`Imported — next election is ${parsed.year}`);
-    } catch { toast.error("That file isn't a NorCal simulator JSON"); }
+    } catch (e) { toast.error("Import failed: " + (e instanceof Error ? e.message : "Check the file and try again")); }
     finally { setBusy(null); }
   }
 
   async function clearAll() {
-    applyRaw(null);
-    setLog("");
-    await persist(null);
-    setHistory(slimHistory(await loadElections()));
-    toast.success("Your saved results were cleared — back to the 2026–2224 history, next election 2226");
+    setBusy("Clearing…");
+    try {
+      await persist(null);
+      applyRaw(null);
+      setLog("");
+      toast.success("Saved world cleared — next election 2226");
+    } catch { toast.error("Couldn't clear your saved world"); }
+    finally { setBusy(null); }
   }
 
   if (!authReady) return <div className="min-h-screen bg-background" />;
@@ -200,9 +148,9 @@ function Index() {
             <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator</h1>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={simulate} disabled={!!busy}>{busy ?? `Simulate ${nextYear}`}</Button>
-            <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={!!busy}>Import JSON</Button>
-            <Button variant="outline" onClick={exportJson} disabled={!!busy}>Export JSON</Button>
+            <Button onClick={simulate} disabled={!!busy || loading}>{busy ?? (loading ? "Loading saved world…" : `Simulate ${nextYear}`)}</Button>
+            <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={!!busy || loading}>Import JSON</Button>
+            <Button variant="outline" onClick={exportJson} disabled={!!busy || loading}>Export JSON</Button>
             <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="outline" disabled={!hasSave || !!busy}>Clear</Button></AlertDialogTrigger>
               <AlertDialogContent>
@@ -233,11 +181,7 @@ function Index() {
                 <Button key={o} size="sm" variant={o === office ? "default" : "outline"} onClick={() => setOffice(o)}>{o}</Button>
               ))}
               <span className="mx-2 h-5 w-px bg-border" />
-              <div className="flex flex-wrap gap-1">
-                {years.map((y) => (
-                  <Button key={y} size="sm" variant={y === year ? "secondary" : "ghost"} className="font-mono" onClick={() => setYear(y)}>{y}</Button>
-                ))}
-              </div>
+              <YearPicker years={years} year={year} onChange={setYear} />
             </nav>
 
             <div className="mt-5">
