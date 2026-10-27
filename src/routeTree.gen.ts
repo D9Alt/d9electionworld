@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DatabaseRouteImport } from './routes/database'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LookupRouteImport } from './routes/lookup'
 import { Route as PoliticsRouteImport } from './routes/politics'
@@ -17,6 +18,11 @@ import { Route as PoliticsRouteImport } from './routes/politics'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DatabaseRoute = DatabaseRouteImport.update({
+  id: '/database',
+  path: '/database',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -37,12 +43,14 @@ const PoliticsRoute = PoliticsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/database': typeof DatabaseRoute
   '/history': typeof HistoryRoute
   '/lookup': typeof LookupRoute
   '/politics': typeof PoliticsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/database': typeof DatabaseRoute
   '/history': typeof HistoryRoute
   '/lookup': typeof LookupRoute
   '/politics': typeof PoliticsRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/database': typeof DatabaseRoute
   '/history': typeof HistoryRoute
   '/lookup': typeof LookupRoute
   '/politics': typeof PoliticsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/history' | '/lookup' | '/politics'
+  fullPaths: '/' | '/database' | '/history' | '/lookup' | '/politics'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/history' | '/lookup' | '/politics'
-  id: '__root__' | '/' | '/history' | '/lookup' | '/politics'
+  to: '/' | '/database' | '/history' | '/lookup' | '/politics'
+  id: '__root__' | '/' | '/database' | '/history' | '/lookup' | '/politics'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DatabaseRoute: typeof DatabaseRoute
   HistoryRoute: typeof HistoryRoute
   LookupRoute: typeof LookupRoute
   PoliticsRoute: typeof PoliticsRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/database': {
+      id: '/database'
+      path: '/database'
+      fullPath: '/database'
+      preLoaderRoute: typeof DatabaseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DatabaseRoute: DatabaseRoute,
   HistoryRoute: HistoryRoute,
   LookupRoute: LookupRoute,
   PoliticsRoute: PoliticsRoute,
