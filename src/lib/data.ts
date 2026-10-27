@@ -128,7 +128,23 @@ export interface PoliticalData {
   vice_president: CurrentOfficer;
 }
 
+export interface CityStats {
+  city: string;
+  state: string;
+  population?: number;
+  households?: number;
+  houses?: number;
+  businesses?: number;
+  area_ha?: number;
+  avg_household_size?: number;
+  is_state_capital?: boolean;
+  is_federal_capital_district?: boolean;
+  /** Democratic share of the two-party lean, 0-100. */
+  pvi?: number;
+}
+
 export const loadElections = () => loadGz<ElectionsData>("/data/elections.json.gz");
+export const loadCities = () => loadGz<Record<string, CityStats>>("/data/cities.json.gz");
 export const loadProperties = () => loadGz<PropertiesData>("/data/properties.json.gz");
 export const loadPeople = () => loadGz<Record<string, Person>>("/data/people.json.gz");
 export const loadPolitical = () => loadGz<PoliticalData>("/data/political.json.gz");

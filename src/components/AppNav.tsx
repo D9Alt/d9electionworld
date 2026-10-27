@@ -8,6 +8,7 @@ const LINKS = [
   { to: "/history", label: "Elections" },
   { to: "/lookup", label: "Lookup" },
   { to: "/politics", label: "Political History" },
+  { to: "/database", label: "Database" },
 ] as const;
 
 export function AppNav() {
