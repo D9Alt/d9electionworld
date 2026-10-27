@@ -5,9 +5,10 @@ interface Props {
   cityRaces: Record<string, RaceView | undefined>;
   selected: string | null;
   onSelect: (city: string) => void;
+  onHover?: (city: string | null) => void;
 }
 
-export function NorCalMap({ cityRaces, selected, onSelect }: Props) {
+export function NorCalMap({ cityRaces, selected, onSelect, onHover }: Props) {
   return (
     <svg viewBox="0 0 61 64" className="h-auto w-full" role="img" aria-label="Map of Northern California election results">
       <defs>
@@ -20,7 +21,13 @@ export function NorCalMap({ cityRaces, selected, onSelect }: Props) {
           const r = cityRaces[city];
           const fill = r ? RATING_VAR[r.rating] : "var(--no-race)";
           return (
-            <g key={city} onClick={() => onSelect(city)} className="cursor-pointer">
+            <g
+              key={city}
+              onClick={() => onSelect(city)}
+              onMouseEnter={() => onHover?.(city)}
+              onMouseLeave={() => onHover?.(null)}
+              className="cursor-pointer"
+            >
               <path
                 id={city === "Mt. Shasta" ? "Mt Shasta" : city}
                 d={p.d}
