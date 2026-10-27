@@ -93,7 +93,7 @@ export interface Officeholder {
   name: string;
   party: string;
   start_year: number;
-  end_year: number;
+  end_year: number | null;
   home_city?: string;
   home_state?: string;
   quality?: number;
@@ -102,7 +102,7 @@ export interface SeatHolder {
   name: string;
   party: string;
   start_year: number;
-  end_year: number;
+  end_year: number | null;
   home_city?: string;
 }
 export interface CurrentOfficer {
