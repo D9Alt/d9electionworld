@@ -11,3 +11,6 @@
 
 - The election engine is the user's original Python files (public/sim/NorCal_Simulator_Full.py + norcal_property_builder.py), run unchanged in the browser via Pyodide (src/lib/pyodide-sim.ts); never port its logic to TS, so results always match the user's code.
 - Each user's NorCal.json (~100MB with property data) is stored byte-for-byte, gzipped, in the private `simulations` storage bucket at `<uid>/NorCal.json.gz`, so exports keep the simulator's exact format; the simulations table is legacy fallback only.
+- Mount WorldProvider above all content routes; it owns account loading and raw save bytes so navigation preserves current state and all views use the same world.
+- Derive politician appearances and tenures from the authoritative election_history and seat_history; preserve individual entries and registry-only people because flattened Python indexes are rebuildable summaries.
+- Use compressed seed slices only when no personal world is loaded; never replace a loaded personal world's lookup or political records with static seed data.
