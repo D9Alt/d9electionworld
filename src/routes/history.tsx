@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { YearPicker } from "@/components/YearPicker";
+import { useWorld } from "@/lib/world";
 import { AppNav } from "@/components/AppNav";
 import { ElectionResults } from "@/components/ElectionResults";
 import { Button } from "@/components/ui/button";
@@ -23,7 +25,9 @@ export const Route = createFileRoute("/history")({
 });
 
 function HistoryPage() {
-  const [data, setData] = useState<ElectionsData | null>(null);
+  const [seed, setData] = useState<ElectionsData | null>(null);
+  const { world } = useWorld();
+  const data = world ?? seed;
   const [office, setOffice] = useState<Office>("Representative");
   const [year, setYear] = useState<number | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -34,7 +38,7 @@ function HistoryPage() {
 
   const history = useMemo(() => (data ? slimHistory(data) : null), [data]);
   const years = useMemo(() => electionYears(history), [history]);
-  useEffect(() => { setYear((y) => (y && years.includes(y) ? y : years.length ? years[years.length - 1]! : null)); }, [years]);
+  useEffect(() => { setYear((y) => (y && years.includes(y) ? y : years.at(-1) ?? null)); }, [years]);
 
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
   const cityRaces = useMemo(() => cityRaceMap(races, office), [races, office]);
@@ -47,7 +51,7 @@ function HistoryPage() {
         <header className="pb-3">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">The record books</p>
           <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election History</h1>
-          <p className="mt-1 text-muted-foreground">Every race from 2026 to 2224 — one hundred elections across the Republic.</p>
+          <p className="mt-1 text-muted-foreground">2026–2224 archive · {years.filter((y) => y > 2224).length} additional election cycles · {years.length} cycles total</p>
         </header>
         <div className="masthead-rule" />
 
@@ -62,11 +66,7 @@ function HistoryPage() {
                 <Button key={o} size="sm" variant={o === office ? "default" : "outline"} onClick={() => setOffice(o)}>{o}</Button>
               ))}
               <span className="mx-2 h-5 w-px bg-border" />
-              <div className="flex flex-wrap gap-1">
-                {years.map((y) => (
-                  <Button key={y} size="sm" variant={y === year ? "secondary" : "ghost"} className="font-mono" onClick={() => setYear(y)}>{y}</Button>
-                ))}
-              </div>
+              <YearPicker years={years} year={year} onChange={setYear} />
             </nav>
             {env && (
               <p className="mt-3 font-mono text-xs text-muted-foreground">

@@ -1,191 +1,70 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useDeferredValue, useMemo, useState } from "react";
 import { AppNav } from "@/components/AppNav";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { loadElections, loadPolitical, type ElectionsData, type PoliticalData } from "@/lib/data";
+import { PersonHistory } from "@/components/PersonHistory";
+import { RecordFields } from "@/components/RecordFields";
+import { useRecords } from "@/lib/use-records";
+import type { CurrentOfficer } from "@/lib/data";
 
 export const Route = createFileRoute("/politics")({
-  head: () => ({
-    meta: [
-      { title: "Political History of Northern California — NorCal Election Simulator" },
-      { name: "description", content: "Two centuries of Northern California politics: presidents, governors, party control and the national mood, 2026–2224." },
-      { property: "og:title", content: "Political History of Northern California" },
-      { property: "og:description", content: "Presidents, governors, party control and the national mood across two centuries." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: PoliticsPage,
+  head: () => ({ meta: [
+    { title: "Complete Political History — Northern California" },
+    { name: "description", content: "Every Northern California politician, election appearance and recorded tenure, from 2026 onward." },
+    { property: "og:title", content: "Northern California Political Record" },
+    { property: "og:description", content: "The complete, evolving record of politicians, election results and office tenures." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+  ] }), component: PoliticsPage,
 });
-
-const partyVar = (party?: string) => party === "Democrat" ? "var(--dem)" : party === "Republican" ? "var(--rep)" : "var(--neutral-map)";
+const partyClass = (party?: string) => party === "Democrat" ? "text-dem" : party === "Republican" ? "text-rep" : "text-muted-foreground";
 
 function PoliticsPage() {
-  const [pol, setPol] = useState<PoliticalData | null>(null);
-  const [el, setEl] = useState<ElectionsData | null>(null);
-
-  useEffect(() => {
-    loadPolitical().then(setPol).catch(() => toast.error("Couldn't load the political history"));
-    loadElections().then(setEl).catch(() => {});
-  }, []);
-
-  const governors = useMemo(() => Object.entries(pol?.governors ?? {}).sort(([a], [b]) => a.localeCompare(b)), [pol]);
-  const senators = useMemo(() => Object.entries(pol?.senators ?? {}).sort(([a], [b]) => a.localeCompare(b)), [pol]);
-
-  const longest = useMemo(() => {
-    if (!pol) return [];
-    return [...pol.all_officeholders]
-      .map((o) => ({ ...o, span: o.end_year - o.start_year }))
-      .sort((a, b) => b.span - a.span)
-      .slice(0, 10);
-  }, [pol]);
-
-  const seatStrips = useMemo(() => {
-    if (!pol) return { governors: [] as [string, PoliticalData["seat_history"][string]][], senators: [] as [string, PoliticalData["seat_history"][string]][], reps: [] as [string, PoliticalData["seat_history"][string]][] };
-    const entries = Object.entries(pol.seat_history).sort(([a], [b]) => a.localeCompare(b));
-    return {
-      governors: entries.filter(([k]) => k.startsWith("Governor")),
-      senators: entries.filter(([k]) => k.startsWith("Senator")),
-      reps: entries.filter(([k]) => k.startsWith("Representative")),
-    };
-  }, [pol]);
-
-  const envs = el?.past_elections ?? [];
-  const maxEnv = Math.max(1, ...envs.map((e) => Math.abs(e.environment_strength)));
-
-  return (
-    <div className="min-h-screen bg-background">
-      <AppNav />
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        <header className="pb-3">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Two centuries of power</p>
-          <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Political History</h1>
-          <p className="mt-1 text-muted-foreground">Who has governed the Republic of Northern California, 2026 to today.</p>
-        </header>
-        <div className="masthead-rule" />
-
-        {!pol ? (
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-32" />)}</div>
-        ) : (
-          <>
-            <section className="mt-6">
-              <h2 className="font-display text-2xl font-bold">The Nation's Leaders</h2>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <OfficerCard title="President" o={pol.president} />
-                <OfficerCard title="Vice President" o={pol.vice_president} />
-              </div>
-              <h3 className="mt-6 font-mono text-xs uppercase tracking-widest text-muted-foreground">Governors</h3>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {governors.map(([state, o]) => <OfficerCard key={state} title={state} o={o} />)}
-              </div>
-              <h3 className="mt-6 font-mono text-xs uppercase tracking-widest text-muted-foreground">Senators</h3>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {senators.map(([seat, o]) => <OfficerCard key={seat} title={seat} o={o} />)}
-              </div>
-            </section>
-
-            {!!envs.length && (
-              <section className="mt-10">
-                <h2 className="font-display text-2xl font-bold">The National Mood, 2026–2224</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Each bar is one election year — blue means a Democratic-leaning year, red a Republican one; taller means stronger.</p>
-                <div className="mt-3 flex h-28 items-end gap-px rounded-sm border bg-card p-2 shadow-sm">
-                  {envs.map((e) => {
-                    const dem = e.environment.toLowerCase().includes("democratic");
-                    return (
-                      <div
-                        key={e.year}
-                        title={`${e.year}: ${e.environment}`}
-                        className="flex-1 rounded-sm transition-all duration-200 hover:opacity-70"
-                        style={{ height: `${(Math.abs(e.environment_strength) / maxEnv) * 100}%`, background: dem ? "var(--dem)" : "var(--rep)", minHeight: 2 }}
-                      />
-                    );
-                  })}
-                </div>
-                <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
-                  <span>{envs[0]?.year}</span><span>{envs[envs.length - 1]?.year}</span>
-                </div>
-              </section>
-            )}
-
-            <section className="mt-10">
-              <h2 className="font-display text-2xl font-bold">Seat Control Over Time</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Every holder of every seat, left to right, 2026 to today.</p>
-              <StripGroup title="Governors" strips={seatStrips.governors} />
-              <StripGroup title="Senators" strips={seatStrips.senators} />
-              <StripGroup title="Representatives" strips={seatStrips.reps} />
-            </section>
-
-            <section className="mt-10">
-              <h2 className="font-display text-2xl font-bold">Longest-Serving Officeholders</h2>
-              <div className="mt-3 overflow-hidden rounded-sm border bg-card shadow-sm">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted text-left font-mono text-xs uppercase">
-                    <tr><th className="p-2">Name</th><th className="p-2">Seat</th><th className="p-2">Years</th><th className="p-2 text-right">Tenure</th></tr>
-                  </thead>
-                  <tbody>
-                    {longest.map((o, i) => (
-                      <tr key={i} className="border-t">
-                        <td className="p-2 font-medium">{o.name} <span style={{ color: partyVar(o.party) }}>({o.party?.[0]})</span></td>
-                        <td className="p-2 text-muted-foreground">{o.seat_id}</td>
-                        <td className="p-2 font-mono text-xs">{o.start_year}–{o.end_year}</td>
-                        <td className="p-2 text-right font-mono">{o.span} yrs</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </>
-        )}
-      </main>
-    </div>
-  );
+  const { records, political, elections, year, loading, error } = useRecords();
+  const [query, setQuery] = useState("");
+  const q = useDeferredValue(query.toLowerCase().trim());
+  const [party, setParty] = useState("all");
+  const [office, setOffice] = useState("all");
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState("directory");
+  const all = useMemo(() => Object.values(records ?? {}), [records]);
+  const filtered = useMemo(() => all.filter((r) => (!q || `${r.person.name} ${r.person.home_city ?? ""} ${r.person.home_state ?? ""}`.toLowerCase().includes(q)) && (party === "all" || r.person.party === party) && (office === "all" || r.tenures.some((t) => t.seatId.startsWith(office + " |")) || r.elections.some((e) => e.race.office === office))).sort((a, b) => a.person.name.localeCompare(b.person.name)), [all, q, party, office]);
+  const totals = useMemo(() => ({ appearances: all.reduce((n, r) => n + r.elections.length, 0), tenures: all.reduce((n, r) => n + r.tenures.length, 0) }), [all]);
+  const selectedRecord = selected ? records?.[selected] : null;
+  const seats = Object.entries(political?.seat_history ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  const leaders: [string, CurrentOfficer][] = political ? [
+    ["President", political.president], ["Vice President", political.vice_president],
+    ...Object.entries(political.governors).map(([s, o]) => [`Governor · ${s}`, o] as [string, CurrentOfficer]),
+    ...Object.entries(political.senators).map(([s, o]) => [`Senator · ${s}`, o] as [string, CurrentOfficer]),
+    ...Object.entries(political.representatives).map(([s, o]) => [`Representative · ${s}`, o] as [string, CurrentOfficer]),
+  ] : [];
+  return <div className="min-h-screen bg-background"><AppNav /><main className="mx-auto max-w-6xl px-4 py-6">
+    <header className="pb-5"><p className="font-mono text-xs uppercase text-muted-foreground">Republic of Northern California · {year}</p><h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">Political History</h1></header><div className="masthead-rule" />
+    <div className="grid grid-cols-3 gap-4 border-b py-5"><Stat label="Politicians" value={all.length} /><Stat label="Election appearances" value={totals.appearances} /><Stat label="Recorded tenures" value={totals.tenures} /></div>
+    <nav className="my-5 flex flex-wrap gap-2">{([["directory", "Politicians"], ["leaders", "Current officeholders"], ["seats", "Seat history"], ["environment", "Election environments"]] as const).map(([v, label]) => <Button key={v} variant={view === v ? "default" : "outline"} size="sm" onClick={() => setView(v)}>{label}</Button>)}</nav>
+    {error && <p role="alert">Couldn't load the records. Please reload.</p>}
+    {loading ? <Skeleton className="h-96" /> : <>
+      {view === "directory" && <>
+        <div className="flex flex-wrap gap-2"><Input aria-label="Search politicians" placeholder="Search name, city or state…" className="w-full sm:w-72" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
+          <Select value={party} onValueChange={(v) => { setParty(v); setPage(0); }}><SelectTrigger className="w-40" aria-label="Party filter"><SelectValue /></SelectTrigger><SelectContent>{["all", "Democrat", "Republican"].map((v) => <SelectItem key={v} value={v}>{v === "all" ? "All parties" : v}</SelectItem>)}</SelectContent></Select>
+          <Select value={office} onValueChange={(v) => { setOffice(v); setPage(0); }}><SelectTrigger className="w-44" aria-label="Office filter"><SelectValue /></SelectTrigger><SelectContent>{["all", "President", "Vice President", "Governor", "Senator", "Representative"].map((v) => <SelectItem key={v} value={v}>{v === "all" ? "All offices" : v}</SelectItem>)}</SelectContent></Select>
+        </div>
+        <div className="mt-5 grid items-start gap-8 lg:grid-cols-[1fr_1fr]">
+          <div className="min-w-0"><p className="mb-2 font-mono text-xs text-muted-foreground">{filtered.length.toLocaleString()} politicians</p>
+            {filtered.slice(page * 40, page * 40 + 40).map((r) => <Button key={r.person.name} variant="ghost" onClick={() => setSelected(r.person.name)} className={`h-auto min-h-16 w-full justify-between gap-3 whitespace-normal rounded-none border-b px-2 text-left ${selected === r.person.name ? "bg-secondary" : ""}`}><span className="min-w-0"><span className="block font-semibold">{r.person.name}</span><span className={`text-xs ${partyClass(r.person.party)}`}>{r.person.party ?? "Unrecorded"} · {r.person.home_city ?? "—"}</span></span><span className="shrink-0 text-right font-mono text-xs text-muted-foreground">{r.elections.length} elections<br />{r.tenures.length} tenures</span></Button>)}
+            {!filtered.length && <p className="py-10 text-muted-foreground">No matching politicians.</p>}
+            <div className="mt-3 flex items-center justify-between"><Button variant="outline" size="sm" disabled={!page} onClick={() => setPage((p) => p - 1)}>Previous</Button><span className="font-mono text-xs">{page + 1} / {Math.max(1, Math.ceil(filtered.length / 40))}</span><Button variant="outline" size="sm" disabled={(page + 1) * 40 >= filtered.length} onClick={() => setPage((p) => p + 1)}>Next</Button></div>
+          </div>
+          <section className="min-w-0 lg:sticky lg:top-24 lg:max-h-[80vh] lg:overflow-auto">{selectedRecord ? <><p className={`text-sm ${partyClass(selectedRecord.person.party)}`}>{selectedRecord.person.party} · {selectedRecord.person.career_status ?? "Status unrecorded"}</p><h2 className="mt-1 font-display text-3xl font-bold">{selectedRecord.person.name}</h2><p className="mt-2 text-sm text-muted-foreground">Born {selectedRecord.person.birth_year ?? "—"}{selectedRecord.person.death_year ? ` · Died ${selectedRecord.person.death_year}` : ""} · {selectedRecord.person.home_city}, {selectedRecord.person.home_state}</p><Button asChild variant="outline" size="sm" className="mt-3"><a href={`/lookup?person=${encodeURIComponent(selectedRecord.person.name)}`}>Residence & biography</a></Button><PersonHistory key={selectedRecord.person.name} record={selectedRecord} year={year} /><details className="mt-6 border-t pt-3"><summary className="cursor-pointer text-sm font-medium">Complete politician record</summary><RecordFields value={selectedRecord.person} /></details></> : <div className="border-t py-10 text-muted-foreground">Political register · 2026–{year}<p className="mt-2 font-display text-2xl text-foreground">{all.length.toLocaleString()} lives in public service</p></div>}</section>
+        </div>
+      </>}
+      {view === "leaders" && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{leaders.filter(([, o]) => o?.name).map(([seat, o]) => <Button key={seat} variant="outline" className="h-auto min-h-28 flex-col items-start whitespace-normal p-4 text-left" onClick={() => { setSelected(o.name); setView("directory"); }}><span className="text-xs text-muted-foreground">{seat}</span><span className="mt-1 font-display text-xl">{o.name}</span><span className={`text-xs ${partyClass(o.party)}`}>{o.party} · first elected {o.first_elected ?? "—"} · next {o.next_election ?? "—"}</span></Button>)}</div>}
+      {view === "seats" && <div>{seats.map(([seat, holders]) => <details key={seat} className="border-b py-4"><summary className="cursor-pointer font-medium">{seat.replaceAll(" | ", " · ")}<span className="ml-3 font-mono text-xs text-muted-foreground">{holders.length} tenures</span></summary><div className="mt-3">{holders.map((h, i) => <Button key={i} variant="ghost" className="h-auto w-full justify-between gap-3 whitespace-normal border-b py-3 text-left" onClick={() => { setSelected(h.name); setView("directory"); }}><span>{h.name}<span className={`ml-2 text-xs ${partyClass(h.party)}`}>{h.party}</span></span><span className="shrink-0 font-mono text-xs">{h.start_year}–{h.end_year ?? "Present"}</span></Button>)}</div></details>)}</div>}
+      {view === "environment" && <div className="space-y-2">{[...(elections?.past_elections ?? [])].reverse().map((e) => <details key={e.year} className="border-b py-3"><summary className="cursor-pointer text-sm"><span className="mr-3 font-mono">{e.year}</span>{e.environment}<span className="ml-3 text-muted-foreground">{e.environment_strength}</span></summary><RecordFields value={e} /></details>)}</div>}
+    </>}
+  </main></div>;
 }
-
-function OfficerCard({ title, o }: { title: string; o: PoliticalData["president"] | undefined }) {
-  if (!o) return null;
-  return (
-    <div className="rounded-sm border bg-card p-3 shadow-sm transition-shadow hover:shadow-md">
-      <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{title}</p>
-      <p className="mt-0.5 font-display text-lg font-bold leading-tight">{o.name}</p>
-      <p className="text-sm" style={{ color: partyVar(o.party) }}>{o.party}</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {o.home_city}, {o.home_state} · first elected {o.first_elected}
-        {o.terms ? ` · ${o.terms} term${o.terms > 1 ? "s" : ""}` : ""}
-        {o.next_election ? ` · next election ${o.next_election}` : ""}
-      </p>
-    </div>
-  );
-}
-
-function StripGroup({ title, strips }: { title: string; strips: [string, PoliticalData["seat_history"][string]][] }) {
-  if (!strips.length) return null;
-  return (
-    <div className="mt-4">
-      <h3 className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{title}</h3>
-      <div className="mt-2 space-y-1.5">
-        {strips.map(([seat, holders]) => {
-          const first = holders[0]?.start_year ?? 2026;
-          const last = holders[holders.length - 1]?.end_year ?? 2226;
-          const span = Math.max(1, last - first);
-          return (
-            <div key={seat} className="grid grid-cols-[10rem_1fr] items-center gap-2 sm:grid-cols-[16rem_1fr]">
-              <span className="truncate text-xs text-muted-foreground">{seat.replace(/ \| /g, " · ")}</span>
-              <div className="flex h-3.5 overflow-hidden rounded-sm border bg-card">
-                {holders.map((h, i) => (
-                  <div
-                    key={i}
-                    title={`${h.name} (${h.party?.[0]}) ${h.start_year}–${h.end_year}`}
-                    style={{ width: `${((h.end_year - h.start_year) / span) * 100}%`, background: partyVar(h.party), minWidth: 2 }}
-                    className="h-full transition-opacity hover:opacity-70"
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+function Stat({ label, value }: { label: string; value: number }) { return <div><p className="font-mono text-xl font-semibold sm:text-3xl">{value.toLocaleString()}</p><p className="mt-1 text-xs text-muted-foreground sm:text-sm">{label}</p></div>; }

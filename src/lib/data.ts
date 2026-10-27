@@ -1,6 +1,7 @@
 // Cached loaders for the compressed seed data shipped in /public/data.
 // Each asset is fetched + gunzipped + parsed at most once per session.
 import type { History, RaceRecord } from "./elections";
+import { gunzip } from "./pyodide-sim";
 
 const cache = new Map<string, Promise<unknown>>();
 
@@ -10,8 +11,8 @@ async function loadGz<T>(url: string): Promise<T> {
     p = (async () => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`Could not load ${url}`);
-      const buf = await new Response(res.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-      return JSON.parse(new TextDecoder().decode(buf));
+      const bytes = await gunzip(await res.blob());
+      return JSON.parse(new TextDecoder().decode(bytes));
     })();
     cache.set(url, p);
     p.catch(() => cache.delete(url));
@@ -20,6 +21,7 @@ async function loadGz<T>(url: string): Promise<T> {
 }
 
 export interface ElectionsData {
+  [key: string]: unknown;
   year: number;
   election_history: Record<string, RaceRecord[]>;
   past_elections: PastElection[];
@@ -93,7 +95,7 @@ export interface Officeholder {
   name: string;
   party: string;
   start_year: number;
-  end_year: number;
+  end_year: number | null;
   home_city?: string;
   home_state?: string;
   quality?: number;
@@ -102,7 +104,7 @@ export interface SeatHolder {
   name: string;
   party: string;
   start_year: number;
-  end_year: number;
+  end_year: number | null;
   home_city?: string;
 }
 export interface CurrentOfficer {
@@ -135,7 +137,7 @@ export const loadPolitical = () => loadGz<PoliticalData>("/data/political.json.g
 export async function loadSeedBytes(): Promise<Uint8Array> {
   const res = await fetch("/data/seed.json.gz");
   if (!res.ok) throw new Error("Could not load the seed data");
-  return new Uint8Array(await new Response(res.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  return gunzip(await res.blob());
 }
 
 export function slimHistory(e: ElectionsData): History {

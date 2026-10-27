@@ -68,5 +68,8 @@ export async function gzip(data: Uint8Array): Promise<Blob> {
   return new Response(new Blob([data as BlobPart]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
 }
 export async function gunzip(blob: Blob): Promise<Uint8Array> {
+  // Static hosts may set Content-Encoding:gzip, so fetch already returns decompressed bytes.
+  const header = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  if (header[0] !== 0x1f || header[1] !== 0x8b) return new Uint8Array(await blob.arrayBuffer());
   return new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 }

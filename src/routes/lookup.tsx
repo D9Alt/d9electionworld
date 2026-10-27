@@ -1,12 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppNav } from "@/components/AppNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { loadPeople, loadProperties, type Person, type Property } from "@/lib/data";
+import { loadProperties, type Person, type Property } from "@/lib/data";
+import { useWorld } from "@/lib/world";
+import { useRecords } from "@/lib/use-records";
+import { PersonHistory } from "@/components/PersonHistory";
+import { RecordFields } from "@/components/RecordFields";
 
 export const Route = createFileRoute("/lookup")({
   head: () => ({
@@ -31,7 +35,10 @@ function fmtMoney(n?: number) {
 function LookupPage() {
   const [mode, setMode] = useState<Mode>("houses");
   const [props, setProps] = useState<Property[] | null>(null);
-  const [people, setPeople] = useState<Person[] | null>(null);
+  const { world } = useWorld();
+  const { records, year: worldYear } = useRecords();
+  const people = useMemo(() => records ? Object.values(records).map((r) => r.person) : null, [records]);
+  const [page, setPage] = useState(0);
   const [q, setQ] = useState("");
   const [city, setCity] = useState("all");
   const [selHouse, setSelHouse] = useState<Property | null>(null);
@@ -41,13 +48,15 @@ function LookupPage() {
     loadProperties()
       .then((d) => setProps(Object.values(d.cities).flatMap((c) => Object.values(c.properties))))
       .catch(() => toast.error("Couldn't load the property records"));
-    loadPeople()
-      .then((d) => setPeople(Object.values(d)))
-      .catch(() => toast.error("Couldn't load the resident records"));
+    const name = new URLSearchParams(window.location.search).get("person");
+    if (name) { setQ(name); setMode("people"); }
   }, []);
 
+  useEffect(() => { if (world?.property_registry) setProps(Object.values(world.property_registry.cities).flatMap((c) => Object.values(c.properties))); else loadProperties().then((d) => setProps(Object.values(d.cities).flatMap((c) => Object.values(c.properties)))); }, [world]);
+  useEffect(() => { const name = new URLSearchParams(window.location.search).get("person"); if (name && records?.[name]) setSelPerson(records[name].person); }, [records]);
+  useEffect(() => { setPage(0); }, [q, city, mode]);
   const cities = useMemo(() => [...new Set((props ?? []).map((p) => p.city))].sort(), [props]);
-  const query = q.trim().toLowerCase();
+  const query = useDeferredValue(q.trim().toLowerCase());
 
   const houseResults = useMemo(() => {
     if (!props) return [];
@@ -56,7 +65,7 @@ function LookupPage() {
       if (city !== "all" && p.city !== city) continue;
       if (query && !`${p.address} ${p.city} ${p.type} ${p.id}`.toLowerCase().includes(query)) continue;
       out.push(p);
-      if (out.length >= 50) break;
+
     }
     return out;
   }, [props, query, city]);
@@ -68,7 +77,7 @@ function LookupPage() {
       if (city !== "all" && p.home_city !== city && p.residence?.city !== city) continue;
       if (query && !`${p.name} ${p.party} ${p.home_city} ${p.career_status}`.toLowerCase().includes(query)) continue;
       out.push(p);
-      if (out.length >= 50) break;
+
     }
     return out;
   }, [people, query, city]);
@@ -79,6 +88,7 @@ function LookupPage() {
   }, [selHouse, people]);
 
   const loading = mode === "houses" ? !props : !people;
+  const personRecord = selPerson ? records?.[selPerson.name] : null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -87,7 +97,7 @@ function LookupPage() {
         <header className="pb-3">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Republic records office</p>
           <h1 className="font-display text-4xl font-extrabold sm:text-5xl">House & Resident Lookup</h1>
-          <p className="mt-1 text-muted-foreground">Every property and every known resident in the Republic, as of 2226.</p>
+          <p className="mt-1 text-muted-foreground">Republic records · as of {worldYear} · {people?.length.toLocaleString() ?? "…"} public figures</p>
         </header>
         <div className="masthead-rule" />
 
@@ -112,44 +122,46 @@ function LookupPage() {
         {loading ? (
           <div className="mt-6 grid gap-4 lg:grid-cols-2"><Skeleton className="h-80" /><Skeleton className="h-80" /></div>
         ) : (
-          <div className="mt-5 grid gap-6 lg:grid-cols-2">
-            <div className="overflow-hidden rounded-sm border bg-card shadow-sm">
+          <div className="mt-5 grid items-start gap-6 lg:grid-cols-2">
+            <div className="min-w-0 overflow-hidden rounded-sm border bg-card shadow-sm">
               <div className="border-b bg-muted px-3 py-2 font-mono text-xs uppercase text-muted-foreground">
-                {mode === "houses" ? `${houseResults.length}${houseResults.length === 50 ? "+" : ""} properties` : `${peopleResults.length}${peopleResults.length === 50 ? "+" : ""} residents`}
+                {mode === "houses" ? `${houseResults.length.toLocaleString()} properties` : `${peopleResults.length.toLocaleString()} residents`}
               </div>
               <div className="max-h-[32rem] overflow-auto">
-                {mode === "houses" ? houseResults.map((p) => (
-                  <button
+                {mode === "houses" ? houseResults.slice(page * 50, (page + 1) * 50).map((p) => (
+                  <Button variant="ghost"
                     key={p.id}
                     onClick={() => { setSelHouse(p); setSelPerson(null); }}
-                    className={`block w-full border-b px-3 py-2 text-left text-sm transition-colors hover:bg-muted/60 ${selHouse?.id === p.id ? "bg-muted" : ""}`}
+                    className={`h-auto min-h-12 w-full justify-start whitespace-normal rounded-none border-b px-3 py-2 flex-wrap text-left text-sm transition-colors hover:bg-muted/60 ${selHouse?.id === p.id ? "bg-muted" : ""}`}
                   >
                     <span className="font-medium">{p.address}</span>
                     <span className="ml-2 text-muted-foreground">{p.city} · {p.type}</span>
-                  </button>
-                )) : peopleResults.map((p) => (
-                  <button
+                  </Button>
+                )) : peopleResults.slice(page * 50, (page + 1) * 50).map((p) => (
+                  <Button variant="ghost"
                     key={p.name}
                     onClick={() => { setSelPerson(p); setSelHouse(null); }}
-                    className={`block w-full border-b px-3 py-2 text-left text-sm transition-colors hover:bg-muted/60 ${selPerson?.name === p.name ? "bg-muted" : ""}`}
+                    className={`h-auto min-h-12 w-full justify-start whitespace-normal rounded-none border-b px-3 py-2 flex-wrap text-left text-sm transition-colors hover:bg-muted/60 ${selPerson?.name === p.name ? "bg-muted" : ""}`}
                   >
                     <span className="font-medium">{p.name}</span>
                     <span className={`ml-2 ${p.party === "Democrat" ? "text-dem" : p.party === "Republican" ? "text-rep" : "text-muted-foreground"}`}>({p.party?.[0] ?? "?"})</span>
                     <span className="ml-2 text-muted-foreground">{p.home_city} · {p.career_status ?? (p.retired ? "Retired" : "Active")}</span>
-                  </button>
+                  </Button>
                 ))}
                 {((mode === "houses" && !houseResults.length) || (mode === "people" && !peopleResults.length)) && (
                   <p className="p-4 text-center text-sm text-muted-foreground">No matches.</p>
                 )}
               </div>
+              <div className="flex items-center justify-between border-t p-2"><Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button><span className="font-mono text-xs">{page + 1} / {Math.max(1, Math.ceil((mode === "houses" ? houseResults.length : peopleResults.length) / 50))}</span><Button size="sm" variant="ghost" disabled={(page + 1) * 50 >= (mode === "houses" ? houseResults.length : peopleResults.length)} onClick={() => setPage((p) => p + 1)}>Next</Button></div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               {selHouse && <HouseDetail p={selHouse} residents={residents} onPickPerson={(p) => { setSelPerson(p); setSelHouse(null); }} />}
               {selPerson && <PersonDetail p={selPerson} onPickHouse={(id) => {
                 const h = props?.find((x) => x.id === id);
                 if (h) { setSelHouse(h); setSelPerson(null); }
               }} />}
+              {personRecord && <PersonHistory key={personRecord.person.name} record={personRecord} year={worldYear} />}
               {!selHouse && !selPerson && (
                 <div className="rounded-sm border border-dashed p-10 text-center text-sm text-muted-foreground">
                   Pick a {mode === "houses" ? "property" : "resident"} to see the full record.
@@ -168,14 +180,14 @@ function Row({ k, v }: { k: string; v?: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4 border-b border-dashed py-1 text-sm last:border-0">
       <span className="text-muted-foreground">{k}</span>
-      <span className="text-right font-medium">{v}</span>
+      <span className="min-w-0 break-words text-right font-medium">{v}</span>
     </div>
   );
 }
 
 function HouseDetail({ p, residents, onPickPerson }: { p: Property; residents: Person[]; onPickPerson: (p: Person) => void }) {
   return (
-    <div className="animate-in fade-in slide-in-from-top-1 rounded-sm border bg-card p-4 shadow-sm duration-200">
+    <div className="animate-in fade-in slide-in-from-top-1 min-w-0 p-1 duration-200">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{p.id} · {p.type}</p>
       <h2 className="mt-1 font-display text-2xl font-bold">{p.address}</h2>
       <p className="text-sm text-muted-foreground">{p.city}, {p.state}{p.zone ? ` · ${p.zone}` : ""}</p>
@@ -210,12 +222,13 @@ function HouseDetail({ p, residents, onPickPerson }: { p: Property; residents: P
       <div className="mt-4">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Known residents</p>
         {residents.length ? residents.map((r) => (
-          <button key={r.name} onClick={() => onPickPerson(r)} className="mt-1 block w-full rounded-sm border px-2 py-1 text-left text-sm transition-colors hover:bg-muted/60">
+          <Button variant="ghost" key={r.name} onClick={() => onPickPerson(r)} className="mt-1 h-auto min-h-10 w-full justify-start whitespace-normal rounded-sm border px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60">
             {r.name} <span className={r.party === "Democrat" ? "text-dem" : "text-rep"}>({r.party?.[0]})</span>
             <span className="ml-2 text-muted-foreground">{r.career_status ?? "Active"}</span>
-          </button>
+          </Button>
         )) : <p className="mt-1 text-sm text-muted-foreground">No public figures on record at this address.</p>}
       </div>
+      <details className="mt-5 border-t pt-3"><summary className="cursor-pointer text-sm font-medium">Complete property record</summary><RecordFields value={p} /></details>
     </div>
   );
 }
@@ -235,7 +248,7 @@ function IdeologyBar({ label, value }: { label: string; value?: number | undefin
 
 function PersonDetail({ p, onPickHouse }: { p: Person; onPickHouse: (id: string) => void }) {
   return (
-    <div className="animate-in fade-in slide-in-from-top-1 rounded-sm border bg-card p-4 shadow-sm duration-200">
+    <div className="animate-in fade-in slide-in-from-top-1 min-w-0 p-1 duration-200">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{p.career_status ?? (p.retired ? "Retired" : "Active")}{p.party ? ` · ${p.party}` : ""}</p>
       <h2 className="mt-1 font-display text-2xl font-bold">{p.name}</h2>
       <p className="text-sm text-muted-foreground">
@@ -264,15 +277,16 @@ function PersonDetail({ p, onPickHouse }: { p: Person; onPickHouse: (id: string)
       {p.residence?.address && (
         <div className="mt-4">
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Residence</p>
-          <button
+          <Button variant="ghost"
             onClick={() => p.residence?.property_id && onPickHouse(p.residence.property_id)}
-            className="mt-1 block w-full rounded-sm border px-2 py-1 text-left text-sm transition-colors hover:bg-muted/60"
+            className="mt-1 h-auto min-h-10 w-full justify-start whitespace-normal rounded-sm border px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60"
           >
             {p.residence.address}
             {p.residence.estate_class && <span className="ml-2 text-muted-foreground">{p.residence.estate_class}</span>}
-          </button>
+          </Button>
         </div>
       )}
+      <details className="mt-5 border-t pt-3"><summary className="cursor-pointer text-sm font-medium">Complete biography</summary><RecordFields value={p} /></details>
     </div>
   );
 }
