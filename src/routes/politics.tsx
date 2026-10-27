@@ -44,7 +44,7 @@ function PoliticsPage() {
   return <div className="min-h-screen bg-background"><AppNav /><main className="mx-auto max-w-6xl px-4 py-6">
     <header className="pb-5"><p className="font-mono text-xs uppercase text-muted-foreground">Republic of Northern California · {year}</p><h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">Political History</h1></header><div className="masthead-rule" />
     <div className="grid grid-cols-3 gap-4 border-b py-5"><Stat label="Politicians" value={all.length} /><Stat label="Election appearances" value={totals.appearances} /><Stat label="Recorded tenures" value={totals.tenures} /></div>
-    <nav className="my-5 flex flex-wrap gap-2">{[["directory", "Politicians"], ["leaders", "Current officeholders"], ["seats", "Seat history"], ["environment", "Election environments"]].map(([v, label]) => <Button key={v} variant={view === v ? "default" : "outline"} size="sm" onClick={() => setView(v)}>{label}</Button>)}</nav>
+    <nav className="my-5 flex flex-wrap gap-2">{([["directory", "Politicians"], ["leaders", "Current officeholders"], ["seats", "Seat history"], ["environment", "Election environments"]] as const).map(([v, label]) => <Button key={v} variant={view === v ? "default" : "outline"} size="sm" onClick={() => setView(v)}>{label}</Button>)}</nav>
     {error && <p role="alert">Couldn't load the records. Please reload.</p>}
     {loading ? <Skeleton className="h-96" /> : <>
       {view === "directory" && <>

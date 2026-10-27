@@ -88,6 +88,7 @@ function LookupPage() {
   }, [selHouse, people]);
 
   const loading = mode === "houses" ? !props : !people;
+  const personRecord = selPerson ? records?.[selPerson.name] : null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -160,7 +161,7 @@ function LookupPage() {
                 const h = props?.find((x) => x.id === id);
                 if (h) { setSelHouse(h); setSelPerson(null); }
               }} />}
-              {selPerson && records?.[selPerson.name] && <PersonHistory key={selPerson.name} record={records[selPerson.name]} year={worldYear} />}
+              {personRecord && <PersonHistory key={personRecord.person.name} record={personRecord} year={worldYear} />}
               {!selHouse && !selPerson && (
                 <div className="rounded-sm border border-dashed p-10 text-center text-sm text-muted-foreground">
                   Pick a {mode === "houses" ? "property" : "resident"} to see the full record.
