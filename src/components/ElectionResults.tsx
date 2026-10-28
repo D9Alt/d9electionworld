@@ -1,7 +1,8 @@
-import { NorCalMap } from "@/components/NorCalMap";
+import { RegionMap } from "@/components/RegionMap";
 import { Fragment, useRef, useState } from "react";
 import { RecordFields } from "@/components/RecordFields";
 import { RATING_VAR, type RaceView } from "@/lib/elections";
+import type { WorldDef } from "@/lib/worlds";
 
 const LEGEND = ["Solid Blue", "Likely Blue", "Lean Blue", "Very Close Blue", "Very Close Red", "Lean Red", "Likely Red", "Solid Red"];
 
@@ -12,9 +13,10 @@ interface Props {
   year: number;
   selected: string | null;
   onSelect: (city: string) => void;
+  world: WorldDef;
 }
 
-export function ElectionResults({ races, cityRaces, office, year, selected, onSelect }: Props) {
+export function ElectionResults({ races, cityRaces, office, year, selected, onSelect, world }: Props) {
   let dem = 0, rep = 0, flipsD = 0, flipsR = 0;
   for (const r of races) {
     if (r.winner_party === "Democrat") { dem++; if (r.flipped) flipsD++; }
@@ -43,7 +45,7 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
           }}
           onMouseLeave={() => setHovered(null)}
         >
-          <NorCalMap cityRaces={cityRaces} selected={selected} onSelect={onSelect} onHover={setHovered} />
+          <RegionMap world={world} cityRaces={cityRaces} selected={selected} onSelect={onSelect} onHover={setHovered} />
           {hovered && (
             <div
               className="pointer-events-none absolute z-10 w-60 rounded-sm border bg-popover p-3 text-sm shadow-lg"
