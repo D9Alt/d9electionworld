@@ -2,6 +2,7 @@
 // Each asset is fetched + gunzipped + parsed at most once per session.
 import type { History, RaceRecord } from "./elections";
 import { gunzip } from "./pyodide-sim";
+import { DEFAULT_WORLD, type WorldDef } from "./worlds";
 
 const cache = new Map<string, Promise<unknown>>();
 
@@ -143,15 +144,15 @@ export interface CityStats {
   pvi?: number | undefined;
 }
 
-export const loadElections = () => loadGz<ElectionsData>("/data/elections.json.gz");
-export const loadCities = () => loadGz<Record<string, CityStats>>("/data/cities.json.gz");
-export const loadProperties = () => loadGz<PropertiesData>("/data/properties.json.gz");
-export const loadPeople = () => loadGz<Record<string, Person>>("/data/people.json.gz");
-export const loadPolitical = () => loadGz<PoliticalData>("/data/political.json.gz");
+export const loadElections = (w: WorldDef = DEFAULT_WORLD) => loadGz<ElectionsData>(`${w.dataBase}/elections.json.gz`);
+export const loadCities = (w: WorldDef = DEFAULT_WORLD) => loadGz<Record<string, CityStats>>(`${w.dataBase}/cities.json.gz`);
+export const loadProperties = (w: WorldDef = DEFAULT_WORLD) => loadGz<PropertiesData>(`${w.dataBase}/properties.json.gz`);
+export const loadPeople = (w: WorldDef = DEFAULT_WORLD) => loadGz<Record<string, Person>>(`${w.dataBase}/people.json.gz`);
+export const loadPolitical = (w: WorldDef = DEFAULT_WORLD) => loadGz<PoliticalData>(`${w.dataBase}/political.json.gz`);
 
-/** Full 96MB simulation state — only fetched when actually simulating or exporting. */
-export async function loadSeedBytes(): Promise<Uint8Array> {
-  const res = await fetch("/data/seed.json.gz");
+/** Full simulation state — only fetched when actually simulating or exporting. */
+export async function loadSeedBytes(w: WorldDef = DEFAULT_WORLD): Promise<Uint8Array> {
+  const res = await fetch(`${w.dataBase}/seed.json.gz`);
   if (!res.ok) throw new Error("Could not load the seed data");
   return gunzip(await res.blob());
 }
