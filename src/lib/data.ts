@@ -137,10 +137,10 @@ export interface CityStats {
   businesses?: number;
   area_ha?: number;
   avg_household_size?: number;
-  is_state_capital?: boolean;
-  is_federal_capital_district?: boolean;
+  is_state_capital?: boolean | undefined;
+  is_federal_capital_district?: boolean | undefined;
   /** Democratic share of the two-party lean, 0-100. */
-  pvi?: number;
+  pvi?: number | undefined;
 }
 
 export const loadElections = () => loadGz<ElectionsData>("/data/elections.json.gz");
