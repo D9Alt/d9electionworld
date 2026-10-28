@@ -1,8 +1,9 @@
-// Runs the user's original Python simulator + property builder unchanged, in the browser via Pyodide.
+// Runs the user's original Python simulators + property builders unchanged, in the browser via Pyodide.
+import type { WorldDef } from "./worlds";
+
 const PYODIDE_VERSION = "0.26.4";
 const BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const DIR = "/home/pyodide";
-const HISTORY = `${DIR}/NorCal.json`;
 
 type Py = {
   runPython: (code: string) => unknown;
@@ -12,7 +13,8 @@ type Py = {
   };
 };
 
-let ready: Promise<Py> | null = null;
+// One Pyodide instance per world — each simulator keeps its own module state.
+const instances = new Map<string, Promise<Py>>();
 
 function loadScript(src: string) {
   return new Promise<void>((res, rej) => {
@@ -24,44 +26,51 @@ function loadScript(src: string) {
   });
 }
 
-export function loadSimulator(): Promise<Py> {
+export function loadSimulator(world: WorldDef): Promise<Py> {
+  let ready = instances.get(world.id);
   if (ready) return ready;
   ready = (async () => {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
-    const [sim, builder] = await Promise.all([
-      fetch("/sim/NorCal_Simulator_Full.py").then((r) => r.text()),
-      fetch("/sim/norcal_property_builder.py").then((r) => r.text()),
+    const extras = world.extraFiles ?? [];
+    const [sim, builder, ...extraFiles] = await Promise.all([
+      fetch(world.simFile).then((r) => r.text()),
+      fetch(world.builderFile).then((r) => r.text()),
+      ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
-    py.FS.writeFile(`${DIR}/norcal_sim.py`, sim);
-    py.FS.writeFile(`${DIR}/norcal_property_builder.py`, builder);
+    py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
+    py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
+    extras.forEach((f, i) => py.FS.writeFile(`${DIR}/${f.name}`, extraFiles[i]!));
+    const history = `${DIR}/${world.historyName}`;
     py.runPython(`
 import sys, io, os, contextlib, importlib
 sys.path.insert(0, "${DIR}")
-import norcal_sim
+import ${world.moduleName}
 def _run_cycle(has_history):
-    if not has_history and os.path.exists("${HISTORY}"):
-        os.remove("${HISTORY}")
-    importlib.reload(norcal_sim)
-    norcal_sim.PROPERTY_OPTIONS["skip"] = False
-    norcal_sim.HISTORY_FILE = "${HISTORY}"
+    if not has_history and os.path.exists("${history}"):
+        os.remove("${history}")
+    importlib.reload(${world.moduleName})
+    ${world.moduleName}.PROPERTY_OPTIONS["skip"] = False
+    ${world.moduleName}.HISTORY_FILE = "${history}"
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        norcal_sim.main("ideology-and-elections")
+        ${world.moduleName}.main("ideology-and-elections")
     return buf.getvalue()
 `);
     return py;
   })();
-  ready.catch(() => (ready = null));
+  instances.set(world.id, ready);
+  ready.catch(() => instances.delete(world.id));
   return ready;
 }
 
-/** Runs one election cycle (elections + property update). Input/output are the raw NorCal.json bytes exactly as the simulator writes them. */
-export async function runCycle(history: Uint8Array | null): Promise<{ history: Uint8Array; log: string }> {
-  const py = await loadSimulator();
-  if (history) py.FS.writeFile(HISTORY, history);
+/** Runs one election cycle (elections + property update). Input/output are the raw history bytes exactly as the simulator writes them. */
+export async function runCycle(world: WorldDef, history: Uint8Array | null): Promise<{ history: Uint8Array; log: string }> {
+  const py = await loadSimulator(world);
+  const path = `${DIR}/${world.historyName}`;
+  if (history) py.FS.writeFile(path, history);
   const log = py.runPython(`_run_cycle(${history ? "True" : "False"})`) as string;
-  return { history: py.FS.readFile(HISTORY), log };
+  return { history: py.FS.readFile(path), log };
 }
 
 export async function gzip(data: Uint8Array): Promise<Blob> {

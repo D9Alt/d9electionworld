@@ -1,0 +1,74 @@
+// Registry of playable worlds. Each world runs its own original Python simulator
+// unchanged in the browser and keeps its own compressed seed assets + save file.
+import { CITY_PATHS as NORCAL_PATHS, STATES as NORCAL_STATES } from "./norcal-geo";
+import { CITY_PATHS as INDIANA_PATHS, STATES as INDIANA_STATES } from "./indiana-geo";
+
+export interface WorldDef {
+  id: string;
+  name: string;
+  shortName: string;
+  beta?: boolean;
+  /** Simulator + property builder served from /public/sim. */
+  simFile: string;
+  builderFile: string;
+  /** Module names used inside the Pyodide filesystem. */
+  moduleName: string;
+  builderModule: string;
+  /** Extra files the simulator expects next to it (e.g. the city SVG). */
+  extraFiles?: { url: string; name: string }[];
+  /** History filename the simulator reads/writes. */
+  historyName: string;
+  /** Base path for the compressed browsing assets. */
+  dataBase: string;
+  viewBox: string;
+  paths: Record<string, { d: string; cx: number; cy: number }>;
+  states: Record<string, string[]>;
+  /** Next election year of the built-in seed. */
+  firstYear: number;
+}
+
+export const WORLDS: WorldDef[] = [
+  {
+    id: "norcal",
+    name: "Republic of Northern California",
+    shortName: "NorCal",
+    simFile: "/sim/NorCal_Simulator_Full.py",
+    builderFile: "/sim/norcal_property_builder.py",
+    moduleName: "norcal_sim",
+    builderModule: "norcal_property_builder",
+    historyName: "NorCal.json",
+    dataBase: "/data",
+    viewBox: "0 0 61 64",
+    paths: NORCAL_PATHS,
+    states: NORCAL_STATES,
+    firstYear: 2226,
+  },
+  {
+    id: "indiana",
+    name: "Republic of Indiana",
+    shortName: "Indiana",
+    beta: true,
+    simFile: "/sim/Indiana_Simulator.py",
+    builderFile: "/sim/indiana_property_builder.py",
+    moduleName: "indiana_sim",
+    builderModule: "indiana_property_builder",
+    extraFiles: [{ url: "/sim/Indiana_Cities.svg", name: "Indiana_Cities.svg" }],
+    historyName: "Indiana.json",
+    dataBase: "/data/indiana",
+    viewBox: "0 0 48 88",
+    paths: INDIANA_PATHS,
+    states: INDIANA_STATES,
+    firstYear: 2028,
+  },
+];
+
+export const DEFAULT_WORLD = WORLDS[0]!;
+
+export function worldById(id: string | null | undefined): WorldDef {
+  return WORLDS.find((w) => w.id === id) ?? DEFAULT_WORLD;
+}
+
+/** city -> state lookup for a world. */
+export function cityStateMap(def: WorldDef): Record<string, string> {
+  return Object.fromEntries(Object.entries(def.states).flatMap(([s, cs]) => cs.map((c) => [c, s])));
+}
