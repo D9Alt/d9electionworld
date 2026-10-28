@@ -26,22 +26,23 @@ export const Route = createFileRoute("/history")({
 
 function HistoryPage() {
   const [seed, setData] = useState<ElectionsData | null>(null);
-  const { world } = useWorld();
+  const { world, worldDef } = useWorld();
   const data = world ?? seed;
   const [office, setOffice] = useState<Office>("Representative");
   const [year, setYear] = useState<number | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
-    loadElections().then(setData).catch(() => toast.error("Couldn't load the election history"));
-  }, []);
+    setData(null);
+    loadElections(worldDef).then(setData).catch(() => toast.error("Couldn't load the election history"));
+  }, [worldDef.id]);
 
   const history = useMemo(() => (data ? slimHistory(data) : null), [data]);
   const years = useMemo(() => electionYears(history), [history]);
   useEffect(() => { setYear((y) => (y && years.includes(y) ? y : years.at(-1) ?? null)); }, [years]);
 
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
-  const cityRaces = useMemo(() => cityRaceMap(races, office), [races, office]);
+  const cityRaces = useMemo(() => cityRaceMap(races, office, worldDef), [races, office, worldDef]);
   const env = data?.past_elections.find((e) => e.year === year);
 
   return (
@@ -76,7 +77,7 @@ function HistoryPage() {
               </p>
             )}
             <div className="mt-4">
-              {year && <ElectionResults races={races} cityRaces={cityRaces} office={office} year={year} selected={selected} onSelect={setSelected} />}
+              {year && <ElectionResults races={races} cityRaces={cityRaces} office={office} year={year} selected={selected} onSelect={setSelected} world={worldDef} />}
             </div>
           </>
         )}
