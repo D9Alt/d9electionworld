@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="48"
+   height="88"
+   viewBox="0 0 48 88"
+   version="1.1"
+   id="svg1"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <title id="title1">Republic of Indiana — Cities</title>
+  <g
+     shape-rendering="crispEdges"
+     id="g1">
+    <path
+       id="Michigan City"
+       fill="#e6194b"
+       d="M 20,9 h -4 v -5 h -1 v -2 h 1 v -1 h 1 v -1 h 9 v 7 h -1 v 3 h 1 v 1 h -4 v 1 h -1 v -1 h -1 v -2 z" />
+    <path
+       id="Gary"
+       fill="#3cb44b"
+       d="M 3,5 h 8 v -1 h 2 v -1 h 2 v 1 h 1 v 5 h -2 v 1 h -1 v 1 h -1 v 4 h 1 v 1 h 1 v 1 h -3 v 1 h -7 v -1 h -1 v -12 z" />
+    <path
+       id="Valparaiso"
+       fill="#ffe119"
+       d="M 23,15 h -1 v 1 h -1 v 4 h 1 v 1 h 1 v 1 h 1 v 1 h -4 v 1 h -2 v -4 h -4 v -4 h -1 v -1 h -1 v -4 h 1 v -1 h 1 v -1 h 6 v 2 h 1 v 1 h 1 v -1 h 3 v 2 h -2 v 2 z" />
+    <path
+       id="West Lafayette"
+       fill="#4363d8"
+       d="M 8,27 h -1 v 2 h -1 v 1 h -1 v -2 h -1 v -1 h -1 v -10 h 1 v 1 h 7 v -1 h 3 v 3 h 4 v 4 h -2 v 1 h -6 v 1 h -2 v 1 z" />
+    <path
+       id="Plymouth"
+       fill="#f58231"
+       d="M 30,11 v 1 h 1 v 2 h 1 v 1 h 1 v 8 h -6 v -1 h -4 v -1 h -1 v -1 h -1 v -4 h 1 v -1 h 1 v -2 h 2 v -2 h 5 z" />
+    <path
+       id="Warsaw"
+       fill="#911eb4"
+       d="M 30,12 v -1 h 1 v -3 h 1 v -1 h 1 v -1 h 4 v 1 h 1 v 1 h 1 v 2 h 1 v 1 h 2 v 2 h -1 v 4 h -1 v 1 h -3 v -1 h -4 v -2 h -1 v -1 h -1 v -2 h -1 z" />
+    <path
+       id="South Bend"
+       fill="#46f0f0"
+       d="M 37,0 v 1 h -1 v 5 h -3 v 1 h -1 v 1 h -1 v 3 h -5 v -1 h -1 v -3 h 1 v -7 h 11 z" />
+    <path
+       id="Auburn"
+       fill="#f032e6"
+       d="M 48,15 h -2 v -1 h -2 v -1 h -1 v 1 h -2 v -1 h 1 v -2 h -2 v -1 h -1 v -2 h -1 v -1 h -1 v -1 h -1 v -5 h 1 v -1 h 11 v 15 z" />
+    <path
+       id="Fort Wayne"
+       fill="#bcf60c"
+       d="M 26,28 h -3 v -1 h -4 v -1 h -1 v -1 h -1 v -1 h 3 v -1 h 4 v -1 h 3 v 1 h 6 v -6 h 4 v 1 h 3 v -1 h 2 v -1 h -1 v -2 h 2 v -1 h 1 v 2 h 4 v 8 h -1 v 1 h -2 v 1 h -1 v 1 h -2 v 1 h -1 v 1 h -3 v 1 h -1 v 2 h -8 v -1 h -1 v -1 h -2 v -1 z" />
+    <path
+       id="Lafayette"
+       fill="#fabebe"
+       d="M 9,32 v 1 h -1 v -1 h -1 v -5 h 1 v -1 h 2 v -1 h 8 v 1 h 1 v 1 h -1 v 1 h -1 v 1 h -1 v 7 h -1 v -3 h -3 v -1 h -3 z" />
+    <path
+       id="Indianapolis"
+       fill="#008080"
+       d="M 15,50 v -6 h -2 v -3 h 4 v -1 h 1 v -4 h 1 v -1 h 2 v -1 h 5 v 1 h 1 v 1 h 2 v 1 h 3 v 1 h 1 v 1 h 1 v 1 h 1 v 3 h -1 v 2 h 1 v 3 h -2 v 1 h -1 v 1 h -2 v 1 h -6 v -1 h -1 v 2 h -1 v -1 h -4 v -1 h -3 z" />
+    <path
+       id="Bluffton"
+       fill="#e6beff"
+       d="M 40,42 v -1 h 1 v -5 h -1 v -2 h -1 v -1 h -1 v -1 h -2 v -1 h 1 v -2 h 1 v -1 h 3 v -1 h 1 v -1 h 2 v -1 h 1 v -1 h 2 v -1 h 1 v 17 h -4 v 2 h -4 z" />
+    <path
+       id="Crawfordsville"
+       fill="#9a6324"
+       d="M 7,45 v -5 h 1 v -1 h 1 v -1 h 1 v -3 h -1 v -3 h 3 v 1 h 3 v 3 h 1 v 1 h 1 v 2 h 1 v 1 h -1 v 1 h -4 v 3 h 2 v 3 h -2 v -1 h -2 v -1 h -4 z" />
+    <path
+       id="Kokomo"
+       fill="#fffac8"
+       d="M 28,29 v 1 h 1 v 1 h 1 v 1 h -1 v 1 h -1 v 3 h -1 v -1 h -1 v -1 h -5 v 1 h -2 v 1 h -1 v 3 h -1 v -2 h -1 v -8 h 1 v -1 h 1 v -1 h 5 v 1 h 3 v 1 h 2 z" />
+    <path
+       id="Terre Haute"
+       fill="#800000"
+       d="M 12,53 v 1 h -2 v 1 h -1 v -3 h -1 v -2 h 1 v -1 h -1 v -3 h -1 v -1 h 4 v 1 h 2 v 1 h 2 v 3 h 3 v 2 h -3 v 1 h -3 z" />
+    <path
+       id="Rockville"
+       fill="#aaffc3"
+       d="M 10,38 h -1 v 1 h -1 v 1 h -1 v 2 h -1 v 1 h -1 v 1 h -1 v -15 h -1 v -2 h 1 v 1 h 1 v 2 h 1 v -1 h 1 v 3 h 1 v 1 h 1 v 2 h 1 v 3 z" />
+    <path
+       id="Greenfield"
+       fill="#808000"
+       d="M 41,47 h 1 v 2 h -1 v 1 h -4 v 2 h -2 v 1 h -1 v -1 h -1 v -4 h 2 v -3 h 3 v -1 h 1 v -1 h 2 v 4 z" />
+    <path
+       id="Martinsville"
+       fill="#ffd8b1"
+       d="M 22,51 v 1 h 1 v 3 h 1 v 2 h -2 v 1 h -2 v 5 h -1 v 1 h -1 v 1 h -5 v 1 h -2 v -1 h -3 v -1 h -1 v -1 h -1 v -1 h -1 v -1 h -1 v -2 h 2 v -1 h 1 v -2 h 1 v -1 h 2 v -1 h 2 v -1 h 3 v -1 h 3 v -1 h 4 z" />
+    <path
+       id="Franklin"
+       fill="#000075"
+       d="M 32,49 h 1 v 3 h 1 v 1 h 1 v -1 h 1 v 1 h 2 v 1 h -2 v 2 h -1 v 1 h -1 v 1 h -1 v -1 h -1 v 1 h -1 v 2 h -1 v 1 h -4 v 2 h -1 v 1 h -1 v 1 h -2 v -2 h -2 v -5 h 2 v -1 h 2 v -2 h -1 v -5 h 1 v 1 h 6 v -1 h 2 v -1 z" />
+    <path
+       id="New Castle"
+       fill="#808080"
+       d="M 37,50 h 4 v -1 h 1 v -2 h -1 v -4 h -1 v -1 h 4 v -2 h 4 v 12 h -1 v -1 h -5 v 1 h -1 v 1 h -5 v -1 h 1 v -2 z" />
+    <path
+       id="Clinton"
+       fill="#1b9e77"
+       d="M 8,56 h -1 v 2 h -1 v 1 h -1 v -1 h -1 v -14 h 1 v -1 h 1 v 1 h 1 v 2 h 1 v 6 h 1 v 1 h -1 v 3 z" />
+    <path
+       id="Connersville"
+       fill="#d95f02"
+       d="M 41,61 v -1 h -3 v 1 h -3 v -2 h -1 v -2 h 1 v -1 h 1 v -2 h 2 v -1 h 3 v -1 h 1 v -1 h 5 v 1 h 1 v 14 h -2 v -5 h -5 z" />
+    <path
+       id="Bloomington"
+       fill="#7570b3"
+       d="M 25,64 v -1 h 1 v -2 h 4 v -1 h 1 v -2 h 3 v 1 h 1 v 2 h 2 v 3 h 1 v 1 h -1 v 2 h -1 v 1 h -1 v 1 h -3 v -1 h -4 v 1 h -3 v -1 h -1 v -1 h -1 v -2 h 1 v -1 h 1 z" />
+    <path
+       id="Vincennes"
+       fill="#e7298a"
+       d="M 11,65 v 1 h 2 v -1 h 5 v -1 h 1 v -1 h 3 v 2 h 1 v 2 h 1 v 1 h 1 v 3 h -1 v 1 h -7 v 1 h -6 v -1 h -1 v -1 h -1 v -1 h -1 v -1 h -1 v -2 h 1 v -2 h 3 z" />
+    <path
+       id="Muncie"
+       fill="#66a61e"
+       d="M 29,36 h -1 v -3 h 1 v -1 h 1 v -1 h 6 v 1 h 2 v 1 h 1 v 1 h 1 v 2 h 1 v 5 h -1 v 2 h -1 v 1 h -1 v 1 h -4 v -2 h 1 v -3 h -1 v -1 h -1 v -1 h -1 v -1 h -3 v -1 z" />
+    <path
+       id="Columbus"
+       fill="#e6ab02"
+       d="M 37,65 h 1 v -1 h -1 v -2 h 1 v -2 h 3 v 1 h 5 v 5 h -2 v 1 h -3 v 1 h -2 v -1 h -1 v -1 h -1 v -1 z" />
+    <path
+       id="Madison"
+       fill="#a6761d"
+       d="M 41,67 h 3 v -1 h 4 v 3 h -1 v 1 h -1 v 1 h -2 v -1 h -4 v 8 h -2 v 1 h -1 v 1 h 1 v 3 h -3 v -1 h -1 v -1 h -1 v -1 h -1 v -2 h -1 v -2 h 3 v -2 h 1 v -6 h 1 v -1 h 1 v -1 h 1 v 1 h 1 v 1 h 2 v -1 z" />
+    <path
+       id="Seymour"
+       fill="#17becf"
+       d="M 32,68 v 1 h 3 v 5 h -1 v 2 h -3 v 1 h -1 v -1 h -1 v -1 h -2 v -1 h -1 v -2 h -1 v -3 h 3 v -1 h 4 z" />
+    <path
+       id="Evansville"
+       fill="#8c564b"
+       d="M 4,75 h 1 v -2 h 1 v -1 h -1 v -1 h 1 v -2 h 2 v 1 h 1 v 1 h 1 v 1 h 1 v 1 h 7 v 2 h 1 v 6 h 1 v 2 h -4 v 1 h -2 v -1 h -2 v -1 h -3 v -1 h -1 v 1 h -1 v 1 h -1 v 1 h -1 v 2 h -2 v -1 h -2 v -5 h 1 v -2 h 2 v -1 h 1 v -1 h -1 v -1 z" />
+    <path
+       id="Bedford"
+       fill="#2ca02c"
+       d="M 24,72 v -1 h 1 v 1 h 1 v 2 h 1 v 1 h 2 v 1 h 1 v 1 h 1 v 1 h 1 v 1 h -1 v 1 h -1 v 3 h -2 v -1 h -3 v 1 h -5 v -2 h -1 v -6 h -1 v -2 h -1 v -1 h 7 z" />
+  </g>
+</svg>

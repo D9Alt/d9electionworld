@@ -1,23 +1,24 @@
-import { CITY_PATHS } from "@/lib/norcal-geo";
 import { RATING_VAR, type RaceView } from "@/lib/elections";
+import type { WorldDef } from "@/lib/worlds";
 
 interface Props {
+  world: WorldDef;
   cityRaces: Record<string, RaceView | undefined>;
   selected: string | null;
   onSelect: (city: string) => void;
   onHover?: (city: string | null) => void;
 }
 
-export function NorCalMap({ cityRaces, selected, onSelect, onHover }: Props) {
+export function RegionMap({ world, cityRaces, selected, onSelect, onHover }: Props) {
   return (
-    <svg viewBox="0 0 61 64" className="h-auto w-full" role="img" aria-label="Map of Northern California election results">
+    <svg viewBox={world.viewBox} className="h-auto w-full" role="img" aria-label={`Map of ${world.name} election results`}>
       <defs>
         <pattern id="flip-hatch" width="1.4" height="1.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="0.45" height="1.4" fill="var(--flip-mark)" />
         </pattern>
       </defs>
-      <g transform="translate(-3)" shapeRendering="crispEdges">
-        {Object.entries(CITY_PATHS).map(([city, p]) => {
+      <g transform={world.id === "norcal" ? "translate(-3)" : undefined} shapeRendering="crispEdges">
+        {Object.entries(world.paths).map(([city, p]) => {
           const r = cityRaces[city];
           const fill = r ? RATING_VAR[r.rating] : "var(--no-race)";
           return (
@@ -29,7 +30,7 @@ export function NorCalMap({ cityRaces, selected, onSelect, onHover }: Props) {
               className="cursor-pointer"
             >
               <path
-                id={city === "Mt. Shasta" ? "Mt Shasta" : city}
+                id={city.replace(".", "")}
                 d={p.d}
                 fill={fill}
                 stroke="var(--map-border)"
@@ -45,7 +46,7 @@ export function NorCalMap({ cityRaces, selected, onSelect, onHover }: Props) {
             </g>
           );
         })}
-        {Object.entries(CITY_PATHS).map(([city, p]) => {
+        {Object.entries(world.paths).map(([city, p]) => {
           const r = cityRaces[city];
           if (!r) return null;
           return (

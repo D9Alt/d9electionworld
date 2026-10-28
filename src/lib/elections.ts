@@ -1,4 +1,4 @@
-import { CITY_PATHS, STATES } from "./norcal-geo";
+import { cityStateMap, type WorldDef } from "./worlds";
 
 export type Office = "Representative" | "Governor" | "Senator" | "President";
 export const OFFICES: Office[] = ["Representative", "Governor", "Senator", "President"];
@@ -84,15 +84,12 @@ export function racesFor(h: History | null, year: number, office: Office): RaceV
   return out;
 }
 
-export const CITY_STATE: Record<string, string> = Object.fromEntries(
-  Object.entries(STATES).flatMap(([s, cs]) => cs.map((c) => [c, s])),
-);
-
-/** Which race colors each mainland city on the map for the chosen office. */
-export function cityRaceMap(races: RaceView[], office: Office): Record<string, RaceView | undefined> {
+/** Which race colors each city on the map for the chosen office. */
+export function cityRaceMap(races: RaceView[], office: Office, world: WorldDef): Record<string, RaceView | undefined> {
+  const cityState = cityStateMap(world);
   const map: Record<string, RaceView | undefined> = {};
-  for (const city of Object.keys(CITY_PATHS)) {
-    const state = CITY_STATE[city];
+  for (const city of Object.keys(world.paths)) {
+    const state = cityState[city];
     if (office === "Representative") map[city] = races.find((r) => r.seat === city);
     else if (office === "President") map[city] = races[0];
     else map[city] = races.filter((r) => r.seat === state || r.seat.startsWith(state + " |")).sort((a, b) => a.seat.localeCompare(b.seat))[0];
