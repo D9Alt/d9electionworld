@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AppNav } from "@/components/AppNav";
 import { ElectionResults } from "@/components/ElectionResults";
-import { NorCalMap } from "@/components/NorCalMap";
+import { RegionMap } from "@/components/RegionMap";
 import {
   OFFICES, cityRaceMap, electionYears, isValidHistory, racesFor,
   type History, type Office,
@@ -19,6 +19,7 @@ import { runCycle, loadSimulator } from "@/lib/pyodide-sim";
 import { loadElections, slimHistory } from "@/lib/data";
 import { getStaySignedIn, setStaySignedIn } from "@/lib/stay-signed-in";
 import { useWorld } from "@/lib/world";
+import { DEFAULT_WORLD } from "@/lib/worlds";
 import { YearPicker } from "@/components/YearPicker";
 
 export const Route = createFileRoute("/")({
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { user, authReady, world, loading, hasSave, applyRaw, ensureRaw, persist } = useWorld();
+  const { user, authReady, world, loading, hasSave, applyRaw, ensureRaw, persist, worldDef } = useWorld();
   const [seedHistory, setSeedHistory] = useState<History | null>(null);
   const history = world ?? seedHistory;
   const [busy, setBusy] = useState<string | null>(null);
@@ -46,15 +47,16 @@ function Index() {
   const [selected, setSelected] = useState<string | null>(null);
   const [stay, setStay] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { setStay(getStaySignedIn()); loadElections().then((data) => setSeedHistory(slimHistory(data))).catch(() => toast.error("Couldn't load the election records")); }, []);
-  useEffect(() => { if (user) loadSimulator().catch(() => {}); }, [user?.id]);
+  useEffect(() => { setStay(getStaySignedIn()); }, []);
+  useEffect(() => { setSeedHistory(null); loadElections(worldDef).then((data) => setSeedHistory(slimHistory(data))).catch(() => toast.error("Couldn't load the election records")); }, [worldDef.id]);
+  useEffect(() => { if (user) loadSimulator(worldDef).catch(() => {}); }, [user?.id, worldDef.id]);
 
   const years = useMemo(() => electionYears(history), [history]);
   useEffect(() => { setYear(years.at(-1) ?? null); }, [years]);
 
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
-  const cityRaces = useMemo(() => cityRaceMap(races, office), [races, office]);
-  const nextYear = history?.year ?? 2226;
+  const cityRaces = useMemo(() => cityRaceMap(races, office, worldDef), [races, office, worldDef]);
+  const nextYear = history?.year ?? worldDef.firstYear;
 
   async function simulate() {
     setBusy(`Simulating ${nextYear} (≈20s)…`);
@@ -62,7 +64,7 @@ function Index() {
     try {
       const bytes = await ensureRaw();
       setBusy(`Simulating ${nextYear} (≈20s)…`);
-      const out = await runCycle(bytes);
+      const out = await runCycle(worldDef, bytes);
       applyRaw(out.history);
       setLog(out.log);
       setBusy("Saving…");
@@ -80,7 +82,7 @@ function Index() {
       const bytes = await ensureRaw();
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/json" }));
       const a = document.createElement("a");
-      a.href = url; a.download = "NorCal.json"; a.click();
+      a.href = url; a.download = worldDef.historyName; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch { toast.error("Couldn't prepare the export"); }
     finally { setBusy(null); }
@@ -106,7 +108,7 @@ function Index() {
       await persist(null);
       applyRaw(null);
       setLog("");
-      toast.success("Saved world cleared — next election 2226");
+      toast.success(`Saved world cleared — next election ${worldDef.firstYear}`);
     } catch { toast.error("Couldn't clear your saved world"); }
     finally { setBusy(null); }
   }
@@ -116,7 +118,7 @@ function Index() {
   if (!user) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-background px-6 text-center">
-        <div className="w-full max-w-sm animate-in fade-in duration-500"><NorCalMap cityRaces={{}} selected={null} onSelect={() => {}} /></div>
+        <div className="w-full max-w-sm animate-in fade-in duration-500"><RegionMap world={DEFAULT_WORLD} cityRaces={{}} selected={null} onSelect={() => {}} /></div>
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Republic of Northern California</p>
           <h1 className="mt-2 font-display text-5xl font-extrabold">Election Simulator</h1>
@@ -143,8 +145,8 @@ function Index() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         <header className="flex flex-wrap items-end justify-between gap-4 pb-3">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Republic of Northern California</p>
-            <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator</h1>
+            <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">{worldDef.name}</p>
+            <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator{worldDef.beta && <span className="ml-3 align-middle rounded-sm bg-accent px-2 py-1 font-mono text-sm font-semibold">BETA</span>}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={simulate} disabled={!!busy || loading}>{busy ?? (loading ? "Loading saved world…" : `Simulate ${nextYear}`)}</Button>
@@ -155,7 +157,7 @@ function Index() {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Clear your saved results?</AlertDialogTitle>
-                  <AlertDialogDescription>Your simulated elections after 2224 will be deleted and you’ll be back at the built-in 2026–2224 history, with the next election in 2226. Export first if you want a copy.</AlertDialogDescription>
+                  <AlertDialogDescription>Your simulated elections in {worldDef.name} will be deleted and you’ll be back at the built-in history, with the next election in {worldDef.firstYear}. Export first if you want a copy.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -184,7 +186,7 @@ function Index() {
             </nav>
 
             <div className="mt-5">
-              {year && <ElectionResults races={races} cityRaces={cityRaces} office={office} year={year} selected={selected} onSelect={setSelected} />}
+              {year && <ElectionResults races={races} cityRaces={cityRaces} office={office} year={year} selected={selected} onSelect={setSelected} world={worldDef} />}
             </div>
 
             {log && (
