@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { gzip, gunzip } from "./pyodide-sim";
 import { loadSeedBytes, type ElectionsData, type Person, type PoliticalData, type PropertiesData } from "./data";
 import { applyStaySignedIn } from "./stay-signed-in";
+import { DEFAULT_WORLD, worldById, type WorldDef } from "./worlds";
 import { toast } from "sonner";
 
 export interface World extends ElectionsData, PoliticalData {
@@ -12,11 +13,14 @@ export interface World extends ElectionsData, PoliticalData {
 }
 interface WorldContextValue {
   user: User | null; authReady: boolean; loading: boolean; world: World | null; hasSave: boolean;
+  worldDef: WorldDef; worldId: string; setWorldId: (id: string) => void;
   applyRaw: (bytes: Uint8Array | null) => void;
   ensureRaw: () => Promise<Uint8Array>;
   persist: (bytes: Uint8Array | null) => Promise<void>;
 }
 const WorldContext = createContext<WorldContextValue | null>(null);
+
+const WORLD_KEY = "norcal-app:world";
 
 export function WorldProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -24,9 +28,18 @@ export function WorldProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [world, setWorld] = useState<World | null>(null);
   const [hasSave, setHasSave] = useState(false);
+  const [worldId, setWorldIdState] = useState<string>(() => {
+    try { return localStorage.getItem(WORLD_KEY) ?? DEFAULT_WORLD.id; } catch { return DEFAULT_WORLD.id; }
+  });
+  const worldDef = worldById(worldId);
   const raw = useRef<Uint8Array | null>(null);
   const generation = useRef(0);
   const userId = user?.id;
+
+  function setWorldId(id: string) {
+    try { localStorage.setItem(WORLD_KEY, id); } catch { /* private mode */ }
+    setWorldIdState(id);
+  }
   function applyRaw(bytes: Uint8Array | null) {
     const parsed = bytes ? JSON.parse(new TextDecoder().decode(bytes)) as World : null;
     raw.current = bytes;
@@ -45,38 +58,42 @@ export function WorldProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     (async () => {
       try {
-        const { data, error } = await supabase.storage.from("simulations").download(`${userId}/NorCal.json.gz`);
+        const { data, error } = await supabase.storage.from("simulations").download(`${userId}/${worldDef.historyName}.gz`);
         if (data) {
           const bytes = await gunzip(data);
           if (generation.current === id) { applyRaw(bytes); setHasSave(true); }
           return;
         }
         if (error && !/not found|does not exist|404/i.test(error.message)) throw error;
-        const { data: legacy, error: legacyError } = await supabase.from("simulations").select("history_text").eq("user_id", userId).maybeSingle();
-        if (legacyError) throw legacyError;
-        if (legacy?.history_text && generation.current === id) { applyRaw(new TextEncoder().encode(legacy.history_text)); setHasSave(true); }
+        if (worldDef.id === "norcal") {
+          const { data: legacy, error: legacyError } = await supabase.from("simulations").select("history_text").eq("user_id", userId).maybeSingle();
+          if (legacyError) throw legacyError;
+          if (legacy?.history_text && generation.current === id) { applyRaw(new TextEncoder().encode(legacy.history_text)); setHasSave(true); }
+        }
       } catch { if (generation.current === id) toast.error("Couldn't load your saved world. Reload before simulating."); }
       finally { if (generation.current === id) setLoading(false); }
     })();
     return () => { generation.current++; };
-  }, [userId]);
+  }, [userId, worldDef.id]);
   async function ensureRaw() {
     if (raw.current) return raw.current;
-    const bytes = await loadSeedBytes();
+    const bytes = await loadSeedBytes(worldDef);
     raw.current = bytes;
     return bytes;
   }
   async function persist(bytes: Uint8Array | null) {
     if (!userId) throw new Error("Sign in to save your world");
     const bucket = supabase.storage.from("simulations");
-    const path = `${userId}/NorCal.json.gz`;
+    const path = `${userId}/${worldDef.historyName}.gz`;
     const { error } = bytes ? await bucket.upload(path, await gzip(bytes), { upsert: true, contentType: "application/gzip" }) : await bucket.remove([path]);
     if (error) throw error;
-    const { error: legacyError } = await supabase.from("simulations").delete().eq("user_id", userId);
-    if (legacyError) throw legacyError;
+    if (worldDef.id === "norcal") {
+      const { error: legacyError } = await supabase.from("simulations").delete().eq("user_id", userId);
+      if (legacyError) throw legacyError;
+    }
     setHasSave(bytes !== null);
   }
-  return <WorldContext.Provider value={{ user, authReady, loading, world, hasSave, applyRaw, ensureRaw, persist }}>{children}</WorldContext.Provider>;
+  return <WorldContext.Provider value={{ user, authReady, loading, world, hasSave, worldDef, worldId, setWorldId, applyRaw, ensureRaw, persist }}>{children}</WorldContext.Provider>;
 }
 export function useWorld() {
   const value = useContext(WorldContext);
