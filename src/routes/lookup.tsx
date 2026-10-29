@@ -49,7 +49,8 @@ function LookupPage() {
     if (name) { setQ(name); setMode("people"); }
   }, []);
 
-  useEffect(() => { if (world?.property_registry) setProps(Object.values(world.property_registry.cities).flatMap((c) => Object.values(c.properties))); else { setProps(null); loadProperties(worldDef).then((d) => setProps(Object.values(d.cities).flatMap((c) => Object.values(c.properties)))).catch(() => toast.error("Couldn't load the property records")); } setSelHouse(null); setCity("all"); }, [world, worldDef.id]);
+  useEffect(() => { if (world?.property_registry) setProps(Object.values(world.property_registry.cities).flatMap((c) => Object.values(c.properties)));
+    let live = true; if (!world?.property_registry) { setProps(null); loadProperties(worldDef).then((d) => live && setProps(Object.values(d.cities).flatMap((c) => Object.values(c.properties)))).catch(() => live && toast.error("Couldn't load the property records")); } setSelHouse(null); setCity("all"); return () => { live = false; }; }, [world, worldDef.id]);
   useEffect(() => { const name = new URLSearchParams(window.location.search).get("person"); if (name && records?.[name]) setSelPerson(records[name].person); }, [records]);
   useEffect(() => { setPage(0); }, [q, city, mode]);
   const cities = useMemo(() => [...new Set((props ?? []).map((p) => p.city))].sort(), [props]);

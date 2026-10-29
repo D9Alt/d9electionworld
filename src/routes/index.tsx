@@ -48,7 +48,11 @@ function Index() {
   const [stay, setStay] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { setStay(getStaySignedIn()); }, []);
-  useEffect(() => { setSeedHistory(null); loadElections(worldDef).then((data) => setSeedHistory(slimHistory(data))).catch(() => toast.error("Couldn't load the election records")); }, [worldDef.id]);
+  useEffect(() => {
+    let live = true; setSeedHistory(null);
+    loadElections(worldDef).then((data) => { if (live) setSeedHistory(slimHistory(data)); }).catch(() => live && toast.error("Couldn't load the election records"));
+    return () => { live = false; };
+  }, [worldDef.id]);
   useEffect(() => { if (user) loadSimulator(worldDef).catch(() => {}); }, [user?.id, worldDef.id]);
 
   const years = useMemo(() => electionYears(history), [history]);

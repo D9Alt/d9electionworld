@@ -41,7 +41,7 @@ function DatabasePage() {
   const [page, setPage] = useState(0);
   const [seedCities, setSeedCities] = useState<Record<string, CityStats> | null>(null);
 
-  useEffect(() => { setSeedCities(null); loadCities(worldDef).then(setSeedCities).catch(() => setSeedCities({})); }, [worldDef.id]);
+  useEffect(() => { let live = true; setSeedCities(null); loadCities(worldDef).then((c) => live && setSeedCities(c)).catch(() => live && setSeedCities({})); return () => { live = false; }; }, [worldDef.id]);
   useEffect(() => { setPage(0); }, [q, office, raceYear, tab]);
 
   const query = useDeferredValue(q.trim().toLowerCase());
