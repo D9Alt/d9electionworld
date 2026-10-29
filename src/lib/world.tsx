@@ -28,9 +28,8 @@ export function WorldProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [world, setWorld] = useState<World | null>(null);
   const [hasSave, setHasSave] = useState(false);
-  const [worldId, setWorldIdState] = useState<string>(() => {
-    try { return localStorage.getItem(WORLD_KEY) ?? DEFAULT_WORLD.id; } catch { return DEFAULT_WORLD.id; }
-  });
+  const [worldId, setWorldIdState] = useState<string>(DEFAULT_WORLD.id);
+  useEffect(() => { try { const saved = localStorage.getItem(WORLD_KEY); if (saved) setWorldIdState(worldById(saved).id); } catch { /* private mode */ } }, []);
   const worldDef = worldById(worldId);
   const raw = useRef<Uint8Array | null>(null);
   const generation = useRef(0);

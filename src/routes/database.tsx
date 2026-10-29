@@ -33,7 +33,7 @@ function partyClass(p?: string | null) {
 
 function DatabasePage() {
   const { records, elections, political, loading, year } = useRecords();
-  const { world } = useWorld();
+  const { world, worldDef } = useWorld();
   const [tab, setTab] = useState<Tab>("officeholders");
   const [q, setQ] = useState("");
   const [office, setOffice] = useState<string>("all");
@@ -41,7 +41,7 @@ function DatabasePage() {
   const [page, setPage] = useState(0);
   const [seedCities, setSeedCities] = useState<Record<string, CityStats> | null>(null);
 
-  useEffect(() => { loadCities().then(setSeedCities).catch(() => setSeedCities({})); }, []);
+  useEffect(() => { setSeedCities(null); loadCities(worldDef).then(setSeedCities).catch(() => setSeedCities({})); }, [worldDef.id]);
   useEffect(() => { setPage(0); }, [q, office, raceYear, tab]);
 
   const query = useDeferredValue(q.trim().toLowerCase());
