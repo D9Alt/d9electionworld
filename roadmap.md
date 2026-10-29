@@ -10,8 +10,8 @@
 - [x] World database page: every officeholder, every election, every city with population and registration lean
 - [x] Map hover tooltips with full per-candidate percent results
 
-- [ ] Verify senator/governor/presidential cycles match the original simulator's schedule
-- [ ] Simulator menu with world selection; add Indiana (Beta) as second world
-- [ ] Indiana: map geometry, compressed seed assets, simulation via Pyodide
+- [x] Verify senator/governor/presidential cycles match the original simulator's schedule
+- [x] Simulator menu with world selection; add Indiana (Beta) as second world
+- [x] Indiana: map geometry, compressed seed assets, simulation via Pyodide
 
 Deferred: full Indiana release polish.

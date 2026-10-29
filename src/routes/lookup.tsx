@@ -35,7 +35,7 @@ function fmtMoney(n?: number) {
 function LookupPage() {
   const [mode, setMode] = useState<Mode>("houses");
   const [props, setProps] = useState<Property[] | null>(null);
-  const { world } = useWorld();
+  const { world, worldDef } = useWorld();
   const { records, year: worldYear } = useRecords();
   const people = useMemo(() => records ? Object.values(records).map((r) => r.person) : null, [records]);
   const [page, setPage] = useState(0);
@@ -45,14 +45,12 @@ function LookupPage() {
   const [selPerson, setSelPerson] = useState<Person | null>(null);
 
   useEffect(() => {
-    loadProperties()
-      .then((d) => setProps(Object.values(d.cities).flatMap((c) => Object.values(c.properties))))
-      .catch(() => toast.error("Couldn't load the property records"));
     const name = new URLSearchParams(window.location.search).get("person");
     if (name) { setQ(name); setMode("people"); }
   }, []);
 
-  useEffect(() => { if (world?.property_registry) setProps(Object.values(world.property_registry.cities).flatMap((c) => Object.values(c.properties))); else loadProperties().then((d) => setProps(Object.values(d.cities).flatMap((c) => Object.values(c.properties)))); }, [world]);
+  useEffect(() => { if (world?.property_registry) setProps(Object.values(world.property_registry.cities).flatMap((c) => Object.values(c.properties)));
+    let live = true; if (!world?.property_registry) { setProps(null); loadProperties(worldDef).then((d) => live && setProps(Object.values(d.cities).flatMap((c) => Object.values(c.properties)))).catch(() => live && toast.error("Couldn't load the property records")); } setSelHouse(null); setCity("all"); return () => { live = false; }; }, [world, worldDef.id]);
   useEffect(() => { const name = new URLSearchParams(window.location.search).get("person"); if (name && records?.[name]) setSelPerson(records[name].person); }, [records]);
   useEffect(() => { setPage(0); }, [q, city, mode]);
   const cities = useMemo(() => [...new Set((props ?? []).map((p) => p.city))].sort(), [props]);
