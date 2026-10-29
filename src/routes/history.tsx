@@ -33,8 +33,9 @@ function HistoryPage() {
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
-    setData(null);
-    loadElections(worldDef).then(setData).catch(() => toast.error("Couldn't load the election history"));
+    let live = true; setData(null);
+    loadElections(worldDef).then((d) => { if (live) setData(d); }).catch(() => live && toast.error("Couldn't load the election history"));
+    return () => { live = false; };
   }, [worldDef.id]);
 
   const history = useMemo(() => (data ? slimHistory(data) : null), [data]);
