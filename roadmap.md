@@ -14,4 +14,4 @@
 - [x] Simulator menu with world selection; add Indiana (Beta) as second world
 - [x] Indiana: map geometry, compressed seed assets, simulation via Pyodide
 
-Deferred: full Indiana release polish.
+- [ ] Full Indiana release: remove Beta status, verify signed-in views and original cycles, publish

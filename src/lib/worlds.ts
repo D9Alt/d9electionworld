@@ -47,7 +47,6 @@ export const WORLDS: WorldDef[] = [
     id: "indiana",
     name: "Republic of Indiana",
     shortName: "Indiana",
-    beta: true,
     simFile: "/sim/Indiana_Simulator.py",
     builderFile: "/sim/indiana_property_builder.py",
     moduleName: "indiana_sim",
@@ -62,7 +61,7 @@ export const WORLDS: WorldDef[] = [
   },
 ];
 
-export const DEFAULT_WORLD = WORLDS[0]!;
+export const DEFAULT_WORLD = WORLDS[0];
 
 export function worldById(id: string | null | undefined): WorldDef {
   return WORLDS.find((w) => w.id === id) ?? DEFAULT_WORLD;
