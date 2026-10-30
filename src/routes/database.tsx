@@ -48,8 +48,8 @@ function DatabasePage() {
 
   // City stats: live world wins, otherwise the compact seed asset.
   const cities = useMemo<CityStats[]>(() => {
-    if (worldDef.id === "texas" && world?.city_registration) {
-      const registration = world.city_registration as Record<string, Record<string, CityStats>>;
+    if (worldDef.id === "texas" && world?.["city_registration"]) {
+      const registration = world["city_registration"] as Record<string, Record<string, CityStats>>;
       return Object.entries(registration).flatMap(([state, entries]) => Object.entries(entries).map(([city, values]) => ({
         ...values, city, state, pvi: 100 - (world.city_pvi[city] ?? 50),
       })));
