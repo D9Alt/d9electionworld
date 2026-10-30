@@ -9,12 +9,13 @@ import { PersonHistory } from "@/components/PersonHistory";
 import { RecordFields } from "@/components/RecordFields";
 import { useRecords } from "@/lib/use-records";
 import type { CurrentOfficer } from "@/lib/data";
+import { useWorld } from "@/lib/world";
 
 export const Route = createFileRoute("/politics")({
   head: () => ({ meta: [
-    { title: "Complete Political History — Northern California" },
-    { name: "description", content: "Every Northern California politician, election appearance and recorded tenure, from 2026 onward." },
-    { property: "og:title", content: "Northern California Political Record" },
+    { title: "Complete Political History — Election World" },
+    { name: "description", content: "Every world’s politicians, election appearances and recorded office tenures, from 2026 onward." },
+    { property: "og:title", content: "Election World — Complete Political Record" },
     { property: "og:description", content: "The complete, evolving record of politicians, election results and office tenures." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ] }), component: PoliticsPage,
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/politics")({
 const partyClass = (party?: string) => party === "Democrat" ? "text-dem" : party === "Republican" ? "text-rep" : "text-muted-foreground";
 
 function PoliticsPage() {
+  const { worldDef } = useWorld();
   const { records, political, elections, year, loading, error } = useRecords();
   const [query, setQuery] = useState("");
   const q = useDeferredValue(query.toLowerCase().trim());
@@ -42,7 +44,7 @@ function PoliticsPage() {
     ...Object.entries(political.representatives).map(([s, o]) => [`Representative · ${s}`, o] as [string, CurrentOfficer]),
   ] : [];
   return <div className="min-h-screen bg-background"><AppNav /><main className="mx-auto max-w-6xl px-4 py-6">
-    <header className="pb-5"><p className="font-mono text-xs uppercase text-muted-foreground">Republic of Northern California · {year}</p><h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">Political History</h1></header><div className="masthead-rule" />
+    <header className="pb-5"><p className="font-mono text-xs uppercase text-muted-foreground">{worldDef.name} · {year}</p><h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">Political History</h1></header><div className="masthead-rule" />
     <div className="grid grid-cols-3 gap-4 border-b py-5"><Stat label="Politicians" value={all.length} /><Stat label="Election appearances" value={totals.appearances} /><Stat label="Recorded tenures" value={totals.tenures} /></div>
     <nav className="my-5 flex flex-wrap gap-2">{([["directory", "Politicians"], ["leaders", "Current officeholders"], ["seats", "Seat history"], ["environment", "Election environments"]] as const).map(([v, label]) => <Button key={v} variant={view === v ? "default" : "outline"} size="sm" onClick={() => setView(v)}>{label}</Button>)}</nav>
     {error && <p role="alert">Couldn't load the records. Please reload.</p>}

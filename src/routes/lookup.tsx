@@ -15,10 +15,10 @@ import { RecordFields } from "@/components/RecordFields";
 export const Route = createFileRoute("/lookup")({
   head: () => ({
     meta: [
-      { title: "House & Resident Lookup — NorCal Election Simulator" },
-      { name: "description", content: "Look up any house or resident in the Republic of Northern California, with full property and biography details." },
-      { property: "og:title", content: "NorCal House & Resident Lookup" },
-      { property: "og:description", content: "Search every house and resident in Northern California." },
+      { title: "House & Resident Lookup — Election World" },
+      { name: "description", content: "Search world property and resident records, with complete house details, biographies and political careers." },
+      { property: "og:title", content: "Election World — House & Resident Lookup" },
+      { property: "og:description", content: "Search every world’s houses and residents with detailed property and biography records." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

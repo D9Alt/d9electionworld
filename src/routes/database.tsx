@@ -13,10 +13,10 @@ import { useWorld } from "@/lib/world";
 export const Route = createFileRoute("/database")({
   head: () => ({
     meta: [
-      { title: "World Database — NorCal Election Simulator" },
-      { name: "description", content: "Every officeholder, every election, and every city of the Republic of Northern California — population, registration lean and full results." },
-      { property: "og:title", content: "NorCal World Database" },
-      { property: "og:description", content: "Browse every officeholder, election and city in Northern California." },
+      { title: "World Database — Election World" },
+      { name: "description", content: "Browse every world’s officeholders, elections and cities, with population, partisan lean and complete results." },
+      { property: "og:title", content: "Election World — World Database" },
+      { property: "og:description", content: "Every officeholder, election and city, with population and full candidate results." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
