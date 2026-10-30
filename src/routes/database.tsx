@@ -48,6 +48,12 @@ function DatabasePage() {
 
   // City stats: live world wins, otherwise the compact seed asset.
   const cities = useMemo<CityStats[]>(() => {
+    if (worldDef.id === "texas" && world?.city_registration) {
+      const registration = world.city_registration as Record<string, Record<string, CityStats>>;
+      return Object.entries(registration).flatMap(([state, entries]) => Object.entries(entries).map(([city, values]) => ({
+        ...values, city, state, pvi: 100 - (world.city_pvi[city] ?? 50),
+      })));
+    }
     if (world?.property_registry) {
       const pvi = world.city_pvi ?? {};
       return Object.values(world.property_registry.cities).map((c) => ({
@@ -196,7 +202,7 @@ function DatabasePage() {
             {tab === "cities" && (
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left font-mono text-xs uppercase">
-                  <tr><th className="p-2">City</th><th className="p-2">State</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">Households</th><th className="p-2 w-56">Modeled partisan lean</th></tr>
+                  <tr><th className="p-2">City</th><th className="p-2">State</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.id === "texas" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">Modeled partisan lean</th></tr>
                 </thead>
                 <tbody>
                   {filteredCities.slice(page * PAGE, (page + 1) * PAGE).map((c) => {
@@ -211,13 +217,14 @@ function DatabasePage() {
                         </td>
                         <td className="p-2 text-muted-foreground">{c.state}</td>
                         <td className="p-2 text-right font-mono">{c.population?.toLocaleString() ?? "—"}</td>
-                        <td className="p-2 text-right font-mono">{c.households?.toLocaleString() ?? "—"}</td>
+                        <td className="p-2 text-right font-mono">{worldDef.id === "texas" ? c.registered_voters?.toLocaleString() ?? "—" : c.households?.toLocaleString() ?? "—"}</td>
                         <td className="p-2">
                           <div className="flex h-3 overflow-hidden rounded-full bg-muted" title={`Dem ${dem.toFixed(1)}% · Rep ${rep.toFixed(1)}%`}>
                             <div className="h-full bg-dem" style={{ width: `${dem}%` }} />
                             <div className="h-full bg-rep" style={{ width: `${rep}%` }} />
                           </div>
                           <p className="mt-1 font-mono text-[10px] text-muted-foreground">D {dem.toFixed(1)}% · R {rep.toFixed(1)}%</p>
+                          {c.independents !== undefined && <p className="mt-1 font-mono text-[10px] text-muted-foreground">Modeled: D {c.registered_democrats} · R {c.registered_republicans} · I {c.independents}</p>}
                         </td>
                       </tr>
                     );

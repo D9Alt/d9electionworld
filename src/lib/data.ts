@@ -133,6 +133,10 @@ export interface CityStats {
   city: string;
   state: string;
   population?: number;
+  registered_voters?: number;
+  registered_democrats?: number;
+  registered_republicans?: number;
+  independents?: number;
   households?: number;
   houses?: number;
   businesses?: number;
