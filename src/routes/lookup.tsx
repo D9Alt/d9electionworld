@@ -53,7 +53,7 @@ function LookupPage() {
     let live = true; if (!world?.property_registry) { setProps(null); loadProperties(worldDef).then((d) => live && setProps(Object.values(d.cities).flatMap((c) => Object.values(c.properties)))).catch(() => live && toast.error("Couldn't load the property records")); } setSelHouse(null); setCity("all"); return () => { live = false; }; }, [world, worldDef.id]);
   useEffect(() => { const name = new URLSearchParams(window.location.search).get("person"); if (name && records?.[name]) setSelPerson(records[name].person); }, [records]);
   useEffect(() => { setPage(0); }, [q, city, mode]);
-  const cities = useMemo(() => [...new Set((props ?? []).map((p) => p.city))].sort(), [props]);
+  const cities = useMemo(() => [...new Set([...Object.keys(worldDef.paths), ...(props ?? []).map((p) => p.city)])].sort(), [props, worldDef]);
   const query = useDeferredValue(q.trim().toLowerCase());
 
   const houseResults = useMemo(() => {
@@ -147,7 +147,7 @@ function LookupPage() {
                   </Button>
                 ))}
                 {((mode === "houses" && !houseResults.length) || (mode === "people" && !peopleResults.length)) && (
-                  <p className="p-4 text-center text-sm text-muted-foreground">No matches.</p>
+                  <p className="p-4 text-center text-sm text-muted-foreground">{worldDef.id === "texas" && mode === "houses" && !props?.length ? "No property records supplied for Texas." : "No matches."}</p>
                 )}
               </div>
               <div className="flex items-center justify-between border-t p-2"><Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button><span className="font-mono text-xs">{page + 1} / {Math.max(1, Math.ceil((mode === "houses" ? houseResults.length : peopleResults.length) / 50))}</span><Button size="sm" variant="ghost" disabled={(page + 1) * 50 >= (mode === "houses" ? houseResults.length : peopleResults.length)} onClick={() => setPage((p) => p + 1)}>Next</Button></div>
