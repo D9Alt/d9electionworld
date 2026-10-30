@@ -35,12 +35,15 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     const extras = world.extraFiles ?? [];
     const [sim, builder, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
-      fetch(world.builderFile).then((r) => r.text()),
+      world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
-    py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
-    extras.forEach((f, i) => py.FS.writeFile(`${DIR}/${f.name}`, extraFiles[i]!));
+    if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
+    extras.forEach((f, i) => {
+      const content = extraFiles[i];
+      if (content !== undefined) py.FS.writeFile(`${DIR}/${f.name}`, content);
+    });
     const history = `${DIR}/${world.historyName}`;
     py.runPython(`
 import sys, io, os, contextlib, importlib

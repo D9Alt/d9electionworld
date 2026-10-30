@@ -53,11 +53,11 @@ function DatabasePage() {
       return Object.values(world.property_registry.cities).map((c) => ({
         city: c.city, state: c.state, population: c.population,
         is_state_capital: c.is_state_capital, is_federal_capital_district: c.is_federal_capital_district,
-        pvi: pvi[c.city],
+        pvi: pvi[c.city] === undefined ? undefined : worldDef.pviParty === "Republican" ? 100 - (pvi[c.city] ?? 50) : pvi[c.city],
       }));
     }
     return seedCities ? Object.values(seedCities) : [];
-  }, [world, seedCities]);
+  }, [world, seedCities, worldDef]);
 
   const officeholders = useMemo<Officeholder[]>(() => {
     const all = world?.all_officeholders ?? political?.all_officeholders ?? [];
@@ -196,7 +196,7 @@ function DatabasePage() {
             {tab === "cities" && (
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left font-mono text-xs uppercase">
-                  <tr><th className="p-2">City</th><th className="p-2">State</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">Households</th><th className="p-2 w-56">Registration lean</th></tr>
+                  <tr><th className="p-2">City</th><th className="p-2">State</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">Households</th><th className="p-2 w-56">Modeled partisan lean</th></tr>
                 </thead>
                 <tbody>
                   {filteredCities.slice(page * PAGE, (page + 1) * PAGE).map((c) => {
@@ -235,7 +235,7 @@ function DatabasePage() {
           </div>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          Registration lean is each city's Democratic/Republican split derived from its partisan voting index. New simulated elections appear here automatically.
+          {worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’s population, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
         </p>
       </main>
     </div>

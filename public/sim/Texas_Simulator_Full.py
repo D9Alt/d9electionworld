@@ -361,6 +361,12 @@ def ensure_ideology_data(history_data):
     records get a lightweight profile reference rather than another copy of
     all 20 issue names, keeping the expanded JSON compact.
     """
+    history_data["city_registration"] = CITY_DATA
+    history_data["registration_model"] = {
+        "official_party_registration": False,
+        "modeled_enrollment_rate": MODELED_ENROLLMENT_RATE,
+        "method": "City-specific partisan preferences; independent voters neutral at baseline. Enrollment is a uniform simulation assumption, not measured registration.",
+    }
     history_data["ideology_schema"] = {
         "version": 3,
         "intensity_mix": {name: share for name, share in IDEOLOGY_INTENSITY_MIX},
@@ -719,6 +725,33 @@ CITY_DATA = {
         },
     },
 }
+
+# Registration is a simulation estimate, not an official Texas party roll.
+# Use the same enrollment assumption in every city, without religion or party
+# affecting eligibility. Preserve each city's target two-party lean after the
+# neutral independent split, rather than silently pulling every city to 50/50.
+MODELED_ENROLLMENT_RATE = 0.75
+def modeled_city_registration(data, republican_share):
+    population = data["population"]
+    registered = round(population * MODELED_ENROLLMENT_RATE)
+    lean = max(0.0, min(1.0, republican_share / 100.0))
+    independent_fraction = data["independents"] / population if population else 0.0
+    independent_fraction = min(independent_fraction, 2 * min(lean, 1 - lean))
+    independents = round(registered * independent_fraction)
+    republican = max(0, min(registered - independents, round(registered * lean - independents / 2)))
+    return {
+        "population": population,
+        "registered_voters": registered,
+        "not_in_modeled_electorate": population - registered,
+        "registered_republicans": republican,
+        "registered_democrats": registered - independents - republican,
+        "independents": independents,
+        "registration_is_modeled": True,
+    }
+
+for _state, _cities in CITY_DATA.items():
+    for _city, _data in list(_cities.items()):
+        _cities[_city] = modeled_city_registration(_data, CITY_PVI_REFERENCE[_city])
 
 CITY_POPULATIONS = {
  state: {
