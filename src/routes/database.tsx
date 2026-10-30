@@ -13,10 +13,10 @@ import { useWorld } from "@/lib/world";
 export const Route = createFileRoute("/database")({
   head: () => ({
     meta: [
-      { title: "World Database — NorCal Election Simulator" },
-      { name: "description", content: "Every officeholder, every election, and every city of the Republic of Northern California — population, registration lean and full results." },
-      { property: "og:title", content: "NorCal World Database" },
-      { property: "og:description", content: "Browse every officeholder, election and city in Northern California." },
+      { title: "World Database — Election World" },
+      { name: "description", content: "Browse every world’s officeholders, elections and cities, with population, partisan lean and complete results." },
+      { property: "og:title", content: "Election World — World Database" },
+      { property: "og:description", content: "Every officeholder, election and city, with population and full candidate results." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -48,16 +48,22 @@ function DatabasePage() {
 
   // City stats: live world wins, otherwise the compact seed asset.
   const cities = useMemo<CityStats[]>(() => {
+    if (worldDef.id === "texas" && world?.["city_registration"]) {
+      const registration = world["city_registration"] as Record<string, Record<string, CityStats>>;
+      return Object.entries(registration).flatMap(([state, entries]) => Object.entries(entries).map(([city, values]) => ({
+        ...values, city, state, pvi: 100 - (world.city_pvi[city] ?? 50),
+      })));
+    }
     if (world?.property_registry) {
       const pvi = world.city_pvi ?? {};
       return Object.values(world.property_registry.cities).map((c) => ({
         city: c.city, state: c.state, population: c.population,
         is_state_capital: c.is_state_capital, is_federal_capital_district: c.is_federal_capital_district,
-        pvi: pvi[c.city],
+        pvi: pvi[c.city] === undefined ? undefined : worldDef.pviParty === "Republican" ? 100 - (pvi[c.city] ?? 50) : pvi[c.city],
       }));
     }
     return seedCities ? Object.values(seedCities) : [];
-  }, [world, seedCities]);
+  }, [world, seedCities, worldDef]);
 
   const officeholders = useMemo<Officeholder[]>(() => {
     const all = world?.all_officeholders ?? political?.all_officeholders ?? [];
@@ -196,7 +202,7 @@ function DatabasePage() {
             {tab === "cities" && (
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left font-mono text-xs uppercase">
-                  <tr><th className="p-2">City</th><th className="p-2">State</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">Households</th><th className="p-2 w-56">Registration lean</th></tr>
+                  <tr><th className="p-2">City</th><th className="p-2">State</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.id === "texas" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">Modeled partisan lean</th></tr>
                 </thead>
                 <tbody>
                   {filteredCities.slice(page * PAGE, (page + 1) * PAGE).map((c) => {
@@ -211,13 +217,14 @@ function DatabasePage() {
                         </td>
                         <td className="p-2 text-muted-foreground">{c.state}</td>
                         <td className="p-2 text-right font-mono">{c.population?.toLocaleString() ?? "—"}</td>
-                        <td className="p-2 text-right font-mono">{c.households?.toLocaleString() ?? "—"}</td>
+                        <td className="p-2 text-right font-mono">{worldDef.id === "texas" ? c.registered_voters?.toLocaleString() ?? "—" : c.households?.toLocaleString() ?? "—"}</td>
                         <td className="p-2">
                           <div className="flex h-3 overflow-hidden rounded-full bg-muted" title={`Dem ${dem.toFixed(1)}% · Rep ${rep.toFixed(1)}%`}>
                             <div className="h-full bg-dem" style={{ width: `${dem}%` }} />
                             <div className="h-full bg-rep" style={{ width: `${rep}%` }} />
                           </div>
                           <p className="mt-1 font-mono text-[10px] text-muted-foreground">D {dem.toFixed(1)}% · R {rep.toFixed(1)}%</p>
+                          {c.independents !== undefined && <p className="mt-1 font-mono text-[10px] text-muted-foreground">Modeled: D {c.registered_democrats} · R {c.registered_republicans} · I {c.independents}</p>}
                         </td>
                       </tr>
                     );
@@ -235,7 +242,7 @@ function DatabasePage() {
           </div>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          Registration lean is each city's Democratic/Republican split derived from its partisan voting index. New simulated elections appear here automatically.
+          {worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’s population, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
         </p>
       </main>
     </div>

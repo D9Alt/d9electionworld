@@ -13,10 +13,10 @@ import { loadElections, slimHistory, type ElectionsData } from "@/lib/data";
 export const Route = createFileRoute("/history")({
   head: () => ({
     meta: [
-      { title: "Election History 2026–2224 — NorCal Election Simulator" },
-      { name: "description", content: "Browse every Northern California election from 2026 to 2224: maps, margins and flips for every race." },
-      { property: "og:title", content: "NorCal Election History 2026–2224" },
-      { property: "og:description", content: "Every Northern California race from 2026 to 2224, with maps, margins and flips." },
+      { title: "Election History — Election World" },
+      { name: "description", content: "Browse the complete election archives of each world, with candidate results, maps, margins and flips." },
+      { property: "og:title", content: "Election World — Election History" },
+      { property: "og:description", content: "Complete world election archives and newly simulated races, with detailed maps and results." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -53,7 +53,7 @@ function HistoryPage() {
         <header className="pb-3">
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">The record books</p>
           <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election History</h1>
-          <p className="mt-1 text-muted-foreground">2026–2224 archive · {years.filter((y) => y > 2224).length} additional election cycles · {years.length} cycles total</p>
+          <p className="mt-1 text-muted-foreground">{worldDef.shortName} · {years[0] ?? "—"}–{years.at(-1) ?? "—"} archive · {years.filter((y) => y >= worldDef.firstYear).length} additional election cycles · {years.length} cycles total</p>
         </header>
         <div className="masthead-rule" />
 

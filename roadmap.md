@@ -14,4 +14,6 @@
 - [x] Simulator menu with world selection; add Indiana (Beta) as second world
 - [x] Indiana: map geometry, compressed seed assets, simulation via Pyodide
 
-- [ ] Full Indiana release: remove Beta status, verify signed-in views and original cycles, publish
+- [x] Full Indiana release: remove Beta status and verify signed-in views; original Python cycles preserved
+- [x] Add Texas from the uploaded simulator and map, with tested modeled registration and saved election records
+- [ ] Publish the completed Indiana and Texas release

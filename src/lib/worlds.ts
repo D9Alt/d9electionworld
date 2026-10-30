@@ -2,6 +2,7 @@
 // unchanged in the browser and keeps its own compressed seed assets + save file.
 import { CITY_PATHS as NORCAL_PATHS, STATES as NORCAL_STATES } from "./norcal-geo";
 import { CITY_PATHS as INDIANA_PATHS, STATES as INDIANA_STATES } from "./indiana-geo";
+import { CITY_PATHS as TEXAS_PATHS, STATES as TEXAS_STATES } from "./texas-geo";
 
 export interface WorldDef {
   id: string;
@@ -10,10 +11,12 @@ export interface WorldDef {
   beta?: boolean;
   /** Simulator + property builder served from /public/sim. */
   simFile: string;
-  builderFile: string;
+  builderFile?: string;
   /** Module names used inside the Pyodide filesystem. */
   moduleName: string;
-  builderModule: string;
+  builderModule?: string;
+  /** Texas's PVI scale points Republican; other worlds point Democratic. */
+  pviParty?: "Republican" | "Democrat";
   /** Extra files the simulator expects next to it (e.g. the city SVG). */
   extraFiles?: { url: string; name: string }[];
   /** History filename the simulator reads/writes. */
@@ -27,7 +30,7 @@ export interface WorldDef {
   firstYear: number;
 }
 
-export const WORLDS: WorldDef[] = [
+export const WORLDS: [WorldDef, ...WorldDef[]] = [
   {
     id: "norcal",
     name: "Republic of Northern California",
@@ -58,6 +61,20 @@ export const WORLDS: WorldDef[] = [
     paths: INDIANA_PATHS,
     states: INDIANA_STATES,
     firstYear: 2028,
+  },
+  {
+    id: "texas",
+    name: "Republic of Texas",
+    shortName: "Texas",
+    simFile: "/sim/Texas_Simulator_Full.py",
+    moduleName: "texas_sim",
+    historyName: "Texas.json",
+    dataBase: "/data/texas",
+    viewBox: "0 0 109 112",
+    paths: TEXAS_PATHS,
+    states: TEXAS_STATES,
+    pviParty: "Republican",
+    firstYear: 2026,
   },
 ];
 
