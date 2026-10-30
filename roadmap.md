@@ -15,3 +15,4 @@
 - [x] Indiana: map geometry, compressed seed assets, simulation via Pyodide
 
 - [ ] Full Indiana release: remove Beta status, verify signed-in views and original cycles, publish
+- [ ] Add Texas from the uploaded simulator and map, with fairer realistic registration

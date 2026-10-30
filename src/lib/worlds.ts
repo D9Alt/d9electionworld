@@ -27,7 +27,7 @@ export interface WorldDef {
   firstYear: number;
 }
 
-export const WORLDS: WorldDef[] = [
+export const WORLDS: [WorldDef, ...WorldDef[]] = [
   {
     id: "norcal",
     name: "Republic of Northern California",
