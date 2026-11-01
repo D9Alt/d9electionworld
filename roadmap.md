@@ -17,3 +17,6 @@
 - [x] Full Indiana release: remove Beta status and verify signed-in views; original Python cycles preserved
 - [x] Add Texas from the uploaded simulator and map, with tested modeled registration and saved election records
 - [ ] Publish the completed Indiana and Texas release
+- [ ] Extract Pennsylvania cities, states, populations and SVG boundaries from WorldBox
+- [ ] Add Pennsylvania registration estimates and simulator; Amish Autonomous has governor/House but no Senate and Pennsylvania Dutch names
+- [ ] Verify Pennsylvania rules and signed-in flow
