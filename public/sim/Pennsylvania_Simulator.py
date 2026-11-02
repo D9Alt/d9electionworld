@@ -1,4 +1,4 @@
-# Republic of Pennsylvania election simulator - generated from the NorCal simulator system for the Texas WorldBox world.
+# Republic of Pennsylvania election simulator - generated from the NorCal simulator system for the Pennsylvania WorldBox world.
 import random
 import json
 import argparse
@@ -7,13 +7,13 @@ import tempfile
 # Embedded religion data and city-weighted assignment logic.
 # ============================================================
 # REPUBLIC OF PENNSYLVANIA - TEXAS WORLDBOX WORLD
-# Built from the user's Texas WorldBox map (map.wbox): 42 cities, 7 kingdoms
+# Built from the user's Pennsylvania WorldBox map (map.wbox): 42 cities, 7 kingdoms
 # (kingdoms act as the republic's "states"), populations = living citizens.
 # ============================================================
 # Religious makeup of every city, as raw head-counts that sum to the city's
 # population.  Tradition shares follow Pew Religious Landscape / PRRI-style
-# Texas profiles for each city's community type (Rio Grande Valley and border
-# towns heavily Catholic, East Texas / Panhandle Baptist and non-denominational,
+# Pennsylvania profiles for each city's community type (Rio Grande Valley and border
+# towns heavily Catholic, East Pennsylvania / Panhandle Baptist and non-denominational,
 # metro areas and college towns with large unaffiliated shares).
 # city, state, population, [Baptist, Catholic, Methodist, Non-denominational, Other Faith, Unaffiliated], attendance percent
 RELIGION_ROWS = [('Lancaster', 'Amish Autonomous Region', 430, [43, 108, 43, 64, 43, 129], 35), ('Philadelphia', 'Philadelphia', 478, [48, 120, 48, 72, 48, 142], 35), ('Reading', 'Philadelphia', 470, [47, 118, 47, 70, 47, 141], 35), ('Allentown', 'Philadelphia', 372, [37, 93, 37, 56, 37, 112], 35), ('Hershey', 'Philadelphia', 265, [26, 66, 26, 40, 26, 81], 35), ('Bethlehem', 'Philadelphia', 374, [37, 94, 37, 56, 37, 113], 35), ('Scranton', 'Philadelphia', 526, [53, 132, 53, 79, 53, 156], 35), ('Wilkes-Barre', 'Philadelphia', 610, [61, 152, 61, 92, 61, 183], 35), ('Williamsport', 'Pine Creek', 266, [27, 66, 27, 40, 27, 79], 35), ('Harrisburg', 'Susquehanna', 468, [47, 117, 47, 70, 47, 140], 35), ('Lock Haven', 'Pine Creek', 53, [5, 13, 5, 8, 5, 17], 35), ('Lewistown', 'Susquehanna', 347, [35, 87, 35, 52, 35, 103], 35), ('State College', 'Susquehanna', 754, [75, 188, 75, 113, 75, 228], 35), ('York', 'Susquehanna', 244, [24, 61, 24, 37, 24, 74], 35), ('Shinglehouse', 'Pine Creek', 381, [38, 95, 38, 57, 38, 115], 35), ('Chambersburg', 'Susquehanna', 210, [21, 52, 21, 32, 21, 63], 35), ('Clearfield', 'Susquehanna', 415, [42, 104, 42, 62, 42, 123], 35), ('Altoona', 'East Allegheny', 489, [49, 122, 49, 73, 49, 147], 35), ('St. Marys', 'Pine Creek', 208, [21, 52, 21, 31, 21, 62], 35), ('Bedford', 'East Allegheny', 198, [20, 50, 20, 30, 20, 58], 35), ('Warren', 'Pine Creek', 242, [24, 60, 24, 36, 24, 74], 35), ('Du Bois', 'Erie', 410, [41, 102, 41, 62, 41, 123], 35), ('Indiana', 'East Allegheny', 426, [43, 106, 43, 64, 43, 127], 35), ('Somerset', 'East Allegheny', 285, [28, 71, 28, 43, 28, 87], 35), ('Johnstown', 'East Allegheny', 269, [27, 67, 27, 40, 27, 81], 35), ('Clarion', 'Erie', 196, [20, 49, 20, 29, 20, 58], 35), ('Connellsville', 'West Allegheny', 370, [37, 92, 37, 56, 37, 111], 35), ('Waynesburg', 'West Allegheny', 209, [21, 52, 21, 31, 21, 63], 35), ('Uniontown', 'West Allegheny', 207, [21, 52, 21, 31, 21, 61], 35), ('Corry', 'Erie', 301, [30, 75, 30, 45, 30, 91], 35), ('Pittsburgh', 'West Allegheny', 430, [43, 108, 43, 64, 43, 129], 35), ('New Castle', 'Erie', 275, [28, 69, 28, 41, 28, 81], 35), ('Erie', 'Erie', 261, [26, 65, 26, 39, 26, 79], 35), ('Butler', 'Erie', 363, [36, 91, 36, 54, 36, 110], 35), ('Bethel Park', 'West Allegheny', 257, [26, 64, 26, 39, 26, 76], 35)]
@@ -82,13 +82,13 @@ import html
 # separate from election mechanics so adding ideology does not silently
 # rewrite historical election results.
 #
-# City PVI reference (Texas):
+# City PVI reference (Pennsylvania):
 # - Each value is the city's Republican share of the two-party vote on a 0-100
 #   rightward scale, built from the 2024 presidential returns of the real
-#   county each city sits in (Texas Secretary of State / AP county margins),
+#   county each city sits in (Pennsylvania Secretary of State / AP county margins),
 #   adjusted toward the city's own partisanship where the city differs sharply
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
-# - There is no Weaverville-style hub city in Texas: the hub boost is disabled.
+# - There is no Weaverville-style hub city in Pennsylvania: the hub boost is disabled.
 #
 CITY_PVI_REFERENCE = {'Lancaster': 65, 'Philadelphia': 20, 'Reading': 35, 'Allentown': 40, 'Hershey': 45, 'Bethlehem': 40, 'Scranton': 40, 'Wilkes-Barre': 45, 'Williamsport': 55, 'Harrisburg': 25, 'Lock Haven': 55, 'Lewistown': 65, 'State College': 30, 'York': 40, 'Shinglehouse': 70, 'Chambersburg': 60, 'Clearfield': 65, 'Altoona': 60, 'St. Marys': 65, 'Bedford': 70, 'Warren': 60, 'Du Bois': 65, 'Indiana': 50, 'Somerset': 70, 'Johnstown': 50, 'Clarion': 60, 'Connellsville': 60, 'Waynesburg': 65, 'Uniontown': 55, 'Corry': 65, 'Pittsburgh': 25, 'New Castle': 55, 'Erie': 40, 'Butler': 60, 'Bethel Park': 50}
 
@@ -148,7 +148,7 @@ IDEOLOGY_CLASS_BANDS = (
 # "right" (70-84) and "far right" (85-100) politicians, with far right the
 # clear majority.  Democrats from Weaverville are NOT pushed rightward beyond
 # the small effect of the city's PVI.
-WEAVERVILLE_HUB_CITY = "__no_hub_city__"  # Texas has no hub city; boost disabled
+WEAVERVILLE_HUB_CITY = "__no_hub_city__"  # Pennsylvania has no hub city; boost disabled
 WEAVERVILLE_REPUBLICAN_BOOST = {"social": 22.0, "economic": 22.0, "foreign": 22.0}
 WEAVERVILLE_BOOST_RANGE = (0.60, 1.30)  # multiplier on the boost, per person
 # ------------------------------------------------------------
@@ -349,7 +349,8 @@ def ensure_ideology_data(history_data):
             "religion": "secondary; strongest on social issues",
         },
         "registration_method": (
-            "Assigned Pennsylvania game registration estimates, not official city registration statistics."
+            "Republican / (Republican + Democratic) share of the 2024 county presidential vote, city-adjusted; "
+            "registration is modeled because Pennsylvania has no party registration"
         ),
     }
     history_data["city_pvi"] = {
@@ -406,16 +407,16 @@ RETIREMENT_DEATH_MAX_PROBABILITY = 0.99
 # REPUBLIC OF PENNSYLVANIA
 # FIXED CITY POPULATIONS AND VOTER REGISTRATION BASELINES
 # ============================================================
-# Voter registration baselines.  Texas does NOT register voters by party, so each
+# Voter registration baselines.  Pennsylvania does NOT register voters by party, so each
 # city's Republican / Democratic / independent counts are modeled from real data:
 #   * two-party lean  = 2024 presidential result of the city's real county
-#                       (Texas SOS / AP margins), adjusted for city-vs-county gaps;
+#                       (Pennsylvania SOS / AP margins), adjusted for city-vs-county gaps;
 #   * independents    = movable voters, larger in swing-leaning cities, college
 #                       towns and big metros, smaller in lopsided cities.
 # Every city's three counts sum exactly to its WorldBox population.
 CITY_DATA = {'Amish Autonomous Region': {'Lancaster': {'population': 430, 'registered_republicans': 213, 'registered_democrats': 114, 'independents': 103}}, 'Philadelphia': {'Philadelphia': {'population': 478, 'registered_republicans': 73, 'registered_democrats': 290, 'independents': 115}, 'Reading': {'population': 470, 'registered_republicans': 125, 'registered_democrats': 232, 'independents': 113}, 'Allentown': {'population': 372, 'registered_republicans': 113, 'registered_democrats': 170, 'independents': 89}, 'Hershey': {'population': 265, 'registered_republicans': 90, 'registered_democrats': 111, 'independents': 64}, 'Bethlehem': {'population': 374, 'registered_republicans': 114, 'registered_democrats': 170, 'independents': 90}, 'Scranton': {'population': 526, 'registered_republicans': 160, 'registered_democrats': 240, 'independents': 126}, 'Wilkes-Barre': {'population': 610, 'registered_republicans': 209, 'registered_democrats': 255, 'independents': 146}}, 'Pine Creek': {'Williamsport': {'population': 266, 'registered_republicans': 111, 'registered_democrats': 91, 'independents': 64}, 'Lock Haven': {'population': 53, 'registered_republicans': 22, 'registered_democrats': 18, 'independents': 13}, 'Shinglehouse': {'population': 381, 'registered_republicans': 203, 'registered_democrats': 87, 'independents': 91}, 'St. Marys': {'population': 208, 'registered_republicans': 103, 'registered_democrats': 55, 'independents': 50}, 'Warren': {'population': 242, 'registered_republicans': 110, 'registered_democrats': 74, 'independents': 58}}, 'Susquehanna': {'Harrisburg': {'population': 468, 'registered_republicans': 89, 'registered_democrats': 267, 'independents': 112}, 'Lewistown': {'population': 347, 'registered_republicans': 172, 'registered_democrats': 92, 'independents': 83}, 'State College': {'population': 754, 'registered_republicans': 172, 'registered_democrats': 401, 'independents': 181}, 'York': {'population': 244, 'registered_republicans': 74, 'registered_democrats': 111, 'independents': 59}, 'Chambersburg': {'population': 210, 'registered_republicans': 96, 'registered_democrats': 64, 'independents': 50}, 'Clearfield': {'population': 415, 'registered_republicans': 205, 'registered_democrats': 110, 'independents': 100}}, 'East Allegheny': {'Altoona': {'population': 489, 'registered_republicans': 223, 'registered_democrats': 149, 'independents': 117}, 'Bedford': {'population': 198, 'registered_republicans': 105, 'registered_democrats': 45, 'independents': 48}, 'Indiana': {'population': 426, 'registered_republicans': 162, 'registered_democrats': 162, 'independents': 102}, 'Somerset': {'population': 285, 'registered_republicans': 152, 'registered_democrats': 65, 'independents': 68}, 'Johnstown': {'population': 269, 'registered_republicans': 102, 'registered_democrats': 102, 'independents': 65}}, 'Erie': {'Du Bois': {'population': 410, 'registered_republicans': 203, 'registered_democrats': 109, 'independents': 98}, 'Clarion': {'population': 196, 'registered_republicans': 89, 'registered_democrats': 60, 'independents': 47}, 'Corry': {'population': 301, 'registered_republicans': 149, 'registered_democrats': 80, 'independents': 72}, 'New Castle': {'population': 275, 'registered_republicans': 115, 'registered_democrats': 94, 'independents': 66}, 'Erie': {'population': 261, 'registered_republicans': 79, 'registered_democrats': 119, 'independents': 63}, 'Butler': {'population': 363, 'registered_republicans': 166, 'registered_democrats': 110, 'independents': 87}}, 'West Allegheny': {'Connellsville': {'population': 370, 'registered_republicans': 169, 'registered_democrats': 112, 'independents': 89}, 'Waynesburg': {'population': 209, 'registered_republicans': 103, 'registered_democrats': 56, 'independents': 50}, 'Uniontown': {'population': 207, 'registered_republicans': 86, 'registered_democrats': 71, 'independents': 50}, 'Pittsburgh': {'population': 430, 'registered_republicans': 82, 'registered_democrats': 245, 'independents': 103}, 'Bethel Park': {'population': 257, 'registered_republicans': 98, 'registered_democrats': 97, 'independents': 62}}}
 
-# Registration is a simulation estimate, not an official Texas party roll.
+# Registration is a simulation estimate, not an official Pennsylvania party roll.
 # Use the same enrollment assumption in every city, without religion or party
 # affecting eligibility. Preserve each city's target two-party lean after the
 # neutral independent split, rather than silently pulling every city to 50/50.
@@ -3111,7 +3112,7 @@ def print_race(
 # ============================================================
 # SVG ELECTION MAP
 # ============================================================
-# Exact territory geometry for the Texas world (Texas_Cities.svg): one path per city,
+# Exact territory geometry for the Pennsylvania world (Pennsylvania_Cities.svg): one path per city,
 # 1 unit = 1 WorldBox zone (8x8 tiles), south edge at the bottom.
 # This is presentation data only; election data and election logic are untouched.
 SVG_VIEW_W = 88
@@ -3176,8 +3177,8 @@ def get_svg_map_classification(result):
         return "Solid Blue"
     return "Tie"
 def draw_map(map_results, environment_name):
-    """Generate an SVG containing the Texas city map and representative results only."""
-    output_file = "texas_election_map_" + str(current_year) + ".svg"
+    """Generate an SVG containing the Pennsylvania city map and representative results only."""
+    output_file = "pennsylvania_election_map_" + str(current_year) + ".svg"
     scale = 7.0
     width = 1800
     height = int(85 + SVG_VIEW_H * scale + 40)
@@ -3302,7 +3303,7 @@ def refresh_all_politician_ages(year=None):
             refresh_person_age(person, year)
 PROPERTY_OPTIONS = {"skip": True, "maps_dir": None, "regenerate": False}
 def run_property_update(history_file):
-    """The Texas world has no baked property registry yet, so there is nothing to update."""
+    """The Pennsylvania world has no baked property registry yet, so there is nothing to update."""
     return
 history = None
 current_year = STARTING_YEAR
@@ -3345,6 +3346,10 @@ def main(mode=None):
      print("Property update only: no elections were run.")
      return
  history = load_history()
+ # An autonomous region cannot create regular or special Senate elections.
+ for key, special in list(history["special_senate_elections"].items()):
+     if special.get("state") == AMISH_AUTONOMOUS_REGION:
+         del history["special_senate_elections"][key]
  current_year = int(history.get("year", STARTING_YEAR))
  ensure_ideology_data(history)
  if mode == "ideology-only":
