@@ -1,6 +1,7 @@
 import importlib.util
 import pathlib
 import unittest
+import tempfile
 
 path = pathlib.Path(__file__).with_name('Pennsylvania_Simulator.py')
 spec = importlib.util.spec_from_file_location('pa_test', path)
@@ -46,6 +47,25 @@ class PennsylvaniaRules(unittest.TestCase):
                 total = d['registered_democrats']+d['registered_republicans']+d['independents']
                 self.assertEqual(total, d['registered_voters'])
                 self.assertEqual(total+d['not_in_modeled_electorate'], d['population'])
+
+    def test_three_cycles_never_create_amish_senators(self):
+        import contextlib
+        import io
+        original_draw = sim.draw_map
+        try:
+            sim.draw_map = lambda *args: None
+            with tempfile.TemporaryDirectory() as folder:
+                sim.HISTORY_FILE = str(pathlib.Path(folder) / 'Pennsylvania.json')
+                with contextlib.redirect_stdout(io.StringIO()):
+                    for _ in range(3):
+                        sim.main('ideology-and-elections')
+                self.assertEqual(sim.history['year'], 2032)
+                self.assertEqual(len(sim.history['senators']), 12)
+                self.assertFalse(any('Amish' in seat for seat in sim.history['senators']))
+                self.assertIn('Amish Autonomous Region', sim.history['governors'])
+                self.assertIn('Lancaster', sim.history['representatives'])
+        finally:
+            sim.draw_map = original_draw
 
 if __name__ == '__main__':
     unittest.main()

@@ -110,6 +110,14 @@ def generate_unique_name(home_city=None):''')
 source=source.replace(' name, gender = generate_unique_name(home_city)', ' if home_city is None:\n     home_city, home_state = random_city_state()\n name, gender = generate_unique_name(home_city)')
 source=source.replace(' key = senate_key(\n     state,\n     seat\n )',' if state == AMISH_AUTONOMOUS_REGION:\n     raise ValueError("Amish Autonomous Region has no Senate seats")\n key = senate_key(\n     state,\n     seat\n )')
 source=source.replace('"official_party_registration": False','"official_party_registration": True')
+source=source.replace('Republic of Texas election simulator - generated from the NorCal simulator system for the Texas WorldBox world.', 'Pennsylvania election simulator adapted from the shared Python engine; geography extracted from WorldBox.')
+source=source.replace('texas_election_map_', 'pennsylvania_election_map_')
+source=source.replace('Texas', 'Pennsylvania')
+source=source.replace(' history = load_history()', ''' history = load_history()
+ # An autonomous region cannot create regular or special Senate elections.
+ for key, special in list(history["special_senate_elections"].items()):
+     if special.get("state") == AMISH_AUTONOMOUS_REGION:
+         del history["special_senate_elections"][key]''')
 source=source.replace('"Republican / (Republican + Democratic) share of the 2024 county presidential vote, city-adjusted; "\n            "registration is modeled because Texas has no party registration"','"Assigned Pennsylvania game registration estimates, not official city registration statistics."')
 path=ROOT/'public/sim/Pennsylvania_Simulator.py';path.write_text(source)
 spec=importlib.util.spec_from_file_location('pa_build',path);sim=importlib.util.module_from_spec(spec);spec.loader.exec_module(sim)
