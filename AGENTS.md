@@ -16,3 +16,4 @@
 - Use compressed seed slices only when no personal world is loaded; never replace a loaded personal world's lookup or political records with static seed data.
 - World definitions own simulator assets, optional property builders and partisan-index direction; normalize display values only, never rewrite raw JSON saves, so additional worlds retain their simulator formats.
 - Texas's original Python schedule is preserved; its explicit modeled electorate is generated within Python and validated by Python tests, while unavailable housing records remain absent.
+- Pennsylvania assets are reproducibly generated from WorldBox city zones and human actor records by scripts/build-pennsylvania.py; autonomous-region exclusions and location-specific names belong in its Python simulator and tests.

@@ -3,6 +3,7 @@
 import { CITY_PATHS as NORCAL_PATHS, STATES as NORCAL_STATES } from "./norcal-geo";
 import { CITY_PATHS as INDIANA_PATHS, STATES as INDIANA_STATES } from "./indiana-geo";
 import { CITY_PATHS as TEXAS_PATHS, STATES as TEXAS_STATES } from "./texas-geo";
+import { CITY_PATHS as PA_PATHS, STATES as PA_STATES } from "./pennsylvania-geo";
 
 export interface WorldDef {
   id: string;
@@ -15,7 +16,7 @@ export interface WorldDef {
   /** Module names used inside the Pyodide filesystem. */
   moduleName: string;
   builderModule?: string;
-  /** Texas's PVI scale points Republican; other worlds point Democratic. */
+  /** Direction of the world's partisan index. */
   pviParty?: "Republican" | "Democrat";
   /** Extra files the simulator expects next to it (e.g. the city SVG). */
   extraFiles?: { url: string; name: string }[];
@@ -73,6 +74,20 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     viewBox: "0 0 109 112",
     paths: TEXAS_PATHS,
     states: TEXAS_STATES,
+    pviParty: "Republican",
+    firstYear: 2026,
+  },
+  {
+    id: "pennsylvania",
+    name: "Republic of Pennsylvania",
+    shortName: "Pennsylvania",
+    simFile: "/sim/Pennsylvania_Simulator.py",
+    moduleName: "pennsylvania_sim",
+    historyName: "Pennsylvania.json",
+    dataBase: "/data/pennsylvania",
+    viewBox: "0 0 88 48",
+    paths: PA_PATHS,
+    states: PA_STATES,
     pviParty: "Republican",
     firstYear: 2026,
   },

@@ -48,10 +48,10 @@ function DatabasePage() {
 
   // City stats: live world wins, otherwise the compact seed asset.
   const cities = useMemo<CityStats[]>(() => {
-    if (worldDef.id === "texas" && world?.["city_registration"]) {
+    if (world?.["city_registration"]) {
       const registration = world["city_registration"] as Record<string, Record<string, CityStats>>;
       return Object.entries(registration).flatMap(([state, entries]) => Object.entries(entries).map(([city, values]) => ({
-        ...values, city, state, pvi: 100 - (world.city_pvi[city] ?? 50),
+        ...values, city, state, pvi: worldDef.pviParty === "Republican" ? 100 - (world.city_pvi[city] ?? 50) : world.city_pvi[city] ?? 50,
       })));
     }
     if (world?.property_registry) {
@@ -202,7 +202,7 @@ function DatabasePage() {
             {tab === "cities" && (
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left font-mono text-xs uppercase">
-                  <tr><th className="p-2">City</th><th className="p-2">State</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.id === "texas" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">Modeled partisan lean</th></tr>
+                  <tr><th className="p-2">City</th><th className="p-2">State / region</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.pviParty === "Republican" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">Modeled partisan lean</th></tr>
                 </thead>
                 <tbody>
                   {filteredCities.slice(page * PAGE, (page + 1) * PAGE).map((c) => {
@@ -215,9 +215,9 @@ function DatabasePage() {
                           {c.is_state_capital && <span className="ml-2 rounded-sm bg-accent px-1 font-mono text-[10px] font-semibold">CAPITAL</span>}
                           {c.is_federal_capital_district && <span className="ml-2 rounded-sm bg-accent px-1 font-mono text-[10px] font-semibold">FEDERAL DISTRICT</span>}
                         </td>
-                        <td className="p-2 text-muted-foreground">{c.state}</td>
+                        <td className="p-2 text-muted-foreground">{c.state}{worldDef.id === "pennsylvania" && c.state === "Amish Autonomous Region" && <span className="mt-1 block text-xs">Governor · House · no Senate</span>}</td>
                         <td className="p-2 text-right font-mono">{c.population?.toLocaleString() ?? "—"}</td>
-                        <td className="p-2 text-right font-mono">{worldDef.id === "texas" ? c.registered_voters?.toLocaleString() ?? "—" : c.households?.toLocaleString() ?? "—"}</td>
+                        <td className="p-2 text-right font-mono">{worldDef.pviParty === "Republican" ? c.registered_voters?.toLocaleString() ?? "—" : c.households?.toLocaleString() ?? "—"}</td>
                         <td className="p-2">
                           <div className="flex h-3 overflow-hidden rounded-full bg-muted" title={`Dem ${dem.toFixed(1)}% · Rep ${rep.toFixed(1)}%`}>
                             <div className="h-full bg-dem" style={{ width: `${dem}%` }} />
@@ -242,7 +242,7 @@ function DatabasePage() {
           </div>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          {worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’s population, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
+          {worldDef.id === "pennsylvania" ? "Populations and city boundaries come from your WorldBox save. Registration counts are assigned game estimates, not official Pennsylvania records; enrollment assumes 75% of the saved population." : worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’s population, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
         </p>
       </main>
     </div>
