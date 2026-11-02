@@ -147,7 +147,7 @@ function LookupPage() {
                   </Button>
                 ))}
                 {((mode === "houses" && !houseResults.length) || (mode === "people" && !peopleResults.length)) && (
-                  <p className="p-4 text-center text-sm text-muted-foreground">{worldDef.id === "texas" && mode === "houses" && !props?.length ? "No property records supplied for Texas." : "No matches."}</p>
+                  <p className="p-4 text-center text-sm text-muted-foreground">{worldDef.pviParty === "Republican" && mode === "houses" && !props?.length ? `No property records supplied for ${worldDef.shortName}.` : "No matches."}</p>
                 )}
               </div>
               <div className="flex items-center justify-between border-t p-2"><Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button><span className="font-mono text-xs">{page + 1} / {Math.max(1, Math.ceil((mode === "houses" ? houseResults.length : peopleResults.length) / 50))}</span><Button size="sm" variant="ghost" disabled={(page + 1) * 50 >= (mode === "houses" ? houseResults.length : peopleResults.length)} onClick={() => setPage((p) => p + 1)}>Next</Button></div>
