@@ -11,6 +11,7 @@ class PennsylvaniaRules(unittest.TestCase):
     def setUp(self):
         sim.history = sim.default_history()
         sim.current_year = 2026
+        sim.CANDIDATES_USED_THIS_YEAR = set()
 
     def test_worldbox_population_and_city_count(self):
         self.assertEqual(sum(len(cs) for cs in sim.CITY_DATA.values()), 35)
