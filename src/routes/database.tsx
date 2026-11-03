@@ -202,12 +202,17 @@ function DatabasePage() {
             {tab === "cities" && (
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left font-mono text-xs uppercase">
-                  <tr><th className="p-2">City</th><th className="p-2">State / region</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.pviParty === "Republican" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">Modeled partisan lean</th></tr>
+                  <tr><th className="p-2">City</th><th className="p-2">State / region</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.pviParty === "Republican" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">{worldDef.id === "pennsylvania" || worldDef.id === "louisiana" ? "Estimated registration" : "Modeled partisan lean"}</th></tr>
                 </thead>
                 <tbody>
                   {filteredCities.slice(page * PAGE, (page + 1) * PAGE).map((c) => {
                     const dem = c.pvi ?? 50;
                     const rep = 100 - dem;
+                    const affiliation = (worldDef.id === "pennsylvania" || worldDef.id === "louisiana") && c.registered_voters !== undefined;
+                    const total = c.registered_voters ?? 0;
+                    const registrationD = total ? 100 * (c.registered_democrats ?? 0) / total : 0;
+                    const registrationR = total ? 100 * (c.registered_republicans ?? 0) / total : 0;
+                    const registrationOther = total ? 100 * (c.independents ?? 0) / total : 0;
                     return (
                       <tr key={c.city} className="border-t transition-colors hover:bg-muted/50">
                         <td className="p-2 font-medium">
@@ -219,12 +224,14 @@ function DatabasePage() {
                         <td className="p-2 text-right font-mono">{c.population?.toLocaleString() ?? "—"}</td>
                         <td className="p-2 text-right font-mono">{worldDef.pviParty === "Republican" ? c.registered_voters?.toLocaleString() ?? "—" : c.households?.toLocaleString() ?? "—"}</td>
                         <td className="p-2">
-                          <div className="flex h-3 overflow-hidden rounded-full bg-muted" title={`Dem ${dem.toFixed(1)}% · Rep ${rep.toFixed(1)}%`}>
-                            <div className="h-full bg-dem" style={{ width: `${dem}%` }} />
-                            <div className="h-full bg-rep" style={{ width: `${rep}%` }} />
+                          <div className="flex h-3 overflow-hidden rounded-full bg-muted" title={affiliation ? `D ${registrationD.toFixed(1)}% · R ${registrationR.toFixed(1)}% · Other ${registrationOther.toFixed(1)}%` : `Dem ${dem.toFixed(1)}% · Rep ${rep.toFixed(1)}%`}>
+                            <div className="h-full bg-dem" style={{ width: `${affiliation ? registrationD : dem}%` }} />
+                            <div className="h-full bg-rep" style={{ width: `${affiliation ? registrationR : rep}%` }} />
+                            {affiliation && <div className="h-full bg-muted-foreground" style={{ width: `${registrationOther}%` }} />}
                           </div>
-                          <p className="mt-1 font-mono text-[10px] text-muted-foreground">D {dem.toFixed(1)}% · R {rep.toFixed(1)}%</p>
-                          {c.independents !== undefined && <p className="mt-1 font-mono text-[10px] text-muted-foreground">Modeled: D {c.registered_democrats} · R {c.registered_republicans} · I {c.independents}</p>}
+                          <p className="mt-1 font-mono text-[10px] text-muted-foreground">{affiliation ? `D ${registrationD.toFixed(1)}% · R ${registrationR.toFixed(1)}% · Other ${registrationOther.toFixed(1)}%` : `D ${dem.toFixed(1)}% · R ${rep.toFixed(1)}%`}</p>
+                          {c.independents !== undefined && <p className="mt-1 font-mono text-[10px] text-muted-foreground">Modeled: D {c.registered_democrats} · R {c.registered_republicans} · {affiliation ? "Other" : "I"} {c.independents}</p>}
+                          {affiliation && <p className="mt-1 font-mono text-[10px] text-muted-foreground">Voting lean: D {dem.toFixed(1)}% · R {rep.toFixed(1)}%</p>}
                         </td>
                       </tr>
                     );
@@ -242,7 +249,8 @@ function DatabasePage() {
           </div>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          {worldDef.id === "pennsylvania" ? "Populations and city boundaries come from your WorldBox save. Registration counts are assigned game estimates, not official Pennsylvania records; enrollment assumes 75% of the saved population." : worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’s population, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
+          {worldDef.id === "pennsylvania" || worldDef.id === "louisiana" ? `Population and boundaries come from your WorldBox save. Registration estimates use ${worldDef.id === "pennsylvania" ? "November 2024 Pennsylvania" : "February 2024 Louisiana"} statewide party proportions, with smoothed local estimates—not official city rolls. Enrollment assumes 78% adults and ${worldDef.id === "pennsylvania" ? "80" : "85"}% adult enrollment. Other includes unaffiliated and minor-party voters; voting lean is separate. Existing saves retain their prior counts until the next simulation.` : worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’s population, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
+          {(worldDef.id === "pennsylvania" || worldDef.id === "louisiana") && <a className="ml-1 underline" href={worldDef.id === "pennsylvania" ? "https://www.pa.gov/content/dam/copapwp-pagov/en/dos/resources/voting-and-elections/voting-and-election-statistics/voter-registration-statistics/2024%20Election%20Nov..pdf" : "https://electionstatistics.sos.la.gov/Data/Registration_Statistics/statewide/2024_0201_sta_comb.pdf"} target="_blank" rel="noreferrer">Registration reference</a>}
         </p>
       </main>
     </div>
