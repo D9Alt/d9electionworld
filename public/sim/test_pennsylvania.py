@@ -48,6 +48,22 @@ class PennsylvaniaRules(unittest.TestCase):
                 self.assertEqual(total, d['registered_voters'])
                 self.assertEqual(total+d['not_in_modeled_electorate'], d['population'])
 
+    def test_registration_reference_is_not_an_official_city_roll(self):
+        sim.ensure_ideology_data(sim.history)
+        self.assertFalse(sim.history['registration_model']['official_party_registration'])
+        self.assertEqual(sim.REGISTRATION_MODEL['reference_party_shares'], {'Democrat': .436, 'Republican': .405, 'Other': .159})
+        totals = {k: sum(d[k] for cs in sim.CITY_DATA.values() for d in cs.values()) for k in ['registered_voters','registered_democrats','registered_republicans','independents']}
+        for key,share in [('registered_democrats',.436),('registered_republicans',.405),('independents',.159)]:
+            self.assertAlmostEqual(totals[key]/totals['registered_voters'], share, delta=.003)
+
+    def test_party_registration_and_voting_preference_are_separate(self):
+        city = sim.CITY_DATA['Amish Autonomous Region']['Lancaster']
+        self.assertEqual(city['registered_voters'], round(430*.78*.80))
+        voters = sim.create_registered_voters('Lancaster')
+        self.assertEqual(voters['registered_republicans'], city['election_republicans'])
+        self.assertNotEqual(voters['registered_republicans'], city['registered_republicans'])
+        self.assertLessEqual(abs((voters['registered_republicans']+voters['independents']/2)/city['registered_voters']-.65), .002)
+
     def test_three_cycles_never_create_amish_senators(self):
         import contextlib
         import io

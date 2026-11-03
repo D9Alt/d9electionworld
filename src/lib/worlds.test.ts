@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { worldById } from "./worlds";
 
 describe("released worlds", () => {
+  it("includes Louisiana’s WorldBox cities and isolated save", () => {
+    const world = worldById("louisiana");
+    expect(world.id).toBe("louisiana");
+    expect(Object.keys(world.paths)).toHaveLength(32);
+    expect(Object.keys(world.states)).toHaveLength(6);
+    expect(world.historyName).toBe("Louisiana.json");
+    expect(world.firstYear).toBe(2026);
+    expect(world.states["Bayou Orleans"]).toContain("New Orleans");
+  });
   it("includes Pennsylvania’s 35 WorldBox cities and Amish Autonomous geography", () => {
     const world = worldById("pennsylvania");
     expect(world.id).toBe("pennsylvania");

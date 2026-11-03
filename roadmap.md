@@ -20,3 +20,6 @@
 - [x] Extract Pennsylvania’s 35 cities, six states and autonomous region, populations and SVG boundaries from WorldBox
 - [x] Add Pennsylvania registration estimates and simulator; Amish Autonomous has governor/House but no Senate and Pennsylvania Dutch names
 - [x] Verify Pennsylvania rules, signed-in simulation, saved reload, export and mobile map
+- [ ] Refine Pennsylvania registration estimates separately from voting lean
+- [ ] Build Louisiana geography, population, registration and Python elections from the uploaded WorldBox save
+- [ ] Verify Louisiana simulation, save/export and shared records

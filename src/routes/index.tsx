@@ -25,10 +25,10 @@ import { YearPicker } from "@/components/YearPicker";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Election World — NorCal, Indiana, Texas & Pennsylvania" },
-      { name: "description", content: "Simulate elections in Northern California, Indiana, Texas and Pennsylvania with detailed maps, political records and JSON saves." },
-      { property: "og:title", content: "Election World — NorCal, Indiana, Texas & Pennsylvania" },
-      { property: "og:description", content: "Run elections across four worlds with candidate percentages, flips, margins and complete political records." },
+      { title: "Election World — NorCal, Indiana, Texas, Pennsylvania & Louisiana" },
+      { name: "description", content: "Simulate elections in Northern California, Indiana, Texas, Pennsylvania and Louisiana with detailed maps, political records and JSON saves." },
+      { property: "og:title", content: "Election World — Five Election Simulators" },
+      { property: "og:description", content: "Run elections across five worlds with candidate percentages, flips, margins and complete political records." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

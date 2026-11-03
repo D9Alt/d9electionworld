@@ -7,6 +7,8 @@ import json
 import pathlib
 import sys
 import zlib
+import importlib
+shared = importlib.import_module('worldbox-assets')
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 world = json.loads(zlib.decompress(pathlib.Path(sys.argv[1]).read_bytes()))
@@ -109,7 +111,9 @@ DUTCH_LAST_NAMES = ["Stoltzfus","Beiler","Yoder","Lapp","Esh","Glick","Fisher","
 def generate_unique_name(home_city=None):''')
 source=source.replace(' name, gender = generate_unique_name(home_city)', ' if home_city is None:\n     home_city, home_state = random_city_state()\n name, gender = generate_unique_name(home_city)')
 source=source.replace(' key = senate_key(\n     state,\n     seat\n )',' if state == AMISH_AUTONOMOUS_REGION:\n     raise ValueError("Amish Autonomous Region has no Senate seats")\n key = senate_key(\n     state,\n     seat\n )')
-source=source.replace('"official_party_registration": False','"official_party_registration": True')
+source=shared.install_registration(source, shared.registration_source(data, REPUBLICAN_LEAN,
+    .436, .405, .159, .78, .80,
+    [{'date':'2024-11-05','url':'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/resources/voting-and-elections/voting-and-election-statistics/voter-registration-statistics/2024%20Election%20Nov..pdf'}]))
 source=source.replace('Republic of Texas election simulator - generated from the NorCal simulator system for the Texas WorldBox world.', 'Pennsylvania election simulator adapted from the shared Python engine; geography extracted from WorldBox.')
 source=source.replace('texas_election_map_', 'pennsylvania_election_map_')
 source=source.replace('Texas', 'Pennsylvania')
@@ -124,7 +128,7 @@ spec=importlib.util.spec_from_file_location('pa_build',path);sim=importlib.util.
 history=sim.default_history();sim.ensure_ideology_data(history)
 history['geography_source']={'format':'WorldBox','cities':35,'population':sum(population.values()),
     'population_method':'Saved human actors assigned to cities, excluding explicit nonpositive health; default fields honored.',
-    'registration_source':'Assigned game estimates; not official Pennsylvania registration data.'}
+    'registration_source':'Statewide-reference-calibrated estimates; local affiliation and eligibility are modeled, not official city registration data.'}
 out=ROOT/'public/data/pennsylvania';out.mkdir(parents=True,exist_ok=True)
 def save(name,obj): (out/(name+'.json.gz')).write_bytes(gzip.compress(json.dumps(obj,separators=(',',':')).encode(),mtime=0))
 save('seed',history);save('elections',{k:history[k] for k in ['year','election_history','past_elections','city_pvi']})

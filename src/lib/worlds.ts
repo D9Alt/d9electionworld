@@ -4,6 +4,7 @@ import { CITY_PATHS as NORCAL_PATHS, STATES as NORCAL_STATES } from "./norcal-ge
 import { CITY_PATHS as INDIANA_PATHS, STATES as INDIANA_STATES } from "./indiana-geo";
 import { CITY_PATHS as TEXAS_PATHS, STATES as TEXAS_STATES } from "./texas-geo";
 import { CITY_PATHS as PA_PATHS, STATES as PA_STATES } from "./pennsylvania-geo";
+import { CITY_PATHS as LA_PATHS, STATES as LA_STATES } from "./louisiana-geo";
 
 export interface WorldDef {
   id: string;
@@ -88,6 +89,20 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     viewBox: "0 0 88 48",
     paths: PA_PATHS,
     states: PA_STATES,
+    pviParty: "Republican",
+    firstYear: 2026,
+  },
+  {
+    id: "louisiana",
+    name: "Republic of Louisiana",
+    shortName: "Louisiana",
+    simFile: "/sim/Louisiana_Simulator.py",
+    moduleName: "louisiana_sim",
+    historyName: "Louisiana.json",
+    dataBase: "/data/louisiana",
+    viewBox: "0 0 63 64",
+    paths: LA_PATHS,
+    states: LA_STATES,
     pviParty: "Republican",
     firstYear: 2026,
   },

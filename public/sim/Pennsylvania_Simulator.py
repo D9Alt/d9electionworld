@@ -319,11 +319,7 @@ def ensure_ideology_data(history_data):
     all 20 issue names, keeping the expanded JSON compact.
     """
     history_data["city_registration"] = CITY_DATA
-    history_data["registration_model"] = {
-        "official_party_registration": True,
-        "modeled_enrollment_rate": MODELED_ENROLLMENT_RATE,
-        "method": "City-specific partisan preferences; independent voters neutral at baseline. Enrollment is a uniform simulation assumption, not measured registration.",
-    }
+    history_data["registration_model"] = REGISTRATION_MODEL
     history_data["ideology_schema"] = {
         "version": 3,
         "intensity_mix": {name: share for name, share in IDEOLOGY_INTENSITY_MIX},
@@ -349,8 +345,7 @@ def ensure_ideology_data(history_data):
             "religion": "secondary; strongest on social issues",
         },
         "registration_method": (
-            "Republican / (Republican + Democratic) share of the 2024 county presidential vote, city-adjusted; "
-            "registration is modeled because Pennsylvania has no party registration"
+            REGISTRATION_MODEL["method"]
         ),
     }
     history_data["city_pvi"] = {
@@ -420,28 +415,30 @@ CITY_DATA = {'Amish Autonomous Region': {'Lancaster': {'population': 430, 'regis
 # Use the same enrollment assumption in every city, without religion or party
 # affecting eligibility. Preserve each city's target two-party lean after the
 # neutral independent split, rather than silently pulling every city to 50/50.
-MODELED_ENROLLMENT_RATE = 0.75
-def modeled_city_registration(data, republican_share):
+MODELED_ENROLLMENT_RATE = 0.6240000000000001
+REGISTRATION_MODEL = {'version': 2, 'official_party_registration': False, 'state_has_party_registration': True, 'modeled_enrollment_rate': 0.6240000000000001, 'assumed_adult_share': 0.78, 'assumed_adult_enrollment': 0.8, 'reference_party_shares': {'Democrat': 0.436, 'Republican': 0.405, 'Other': 0.159}, 'sources': [{'date': '2024-11-05', 'url': 'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/resources/voting-and-elections/voting-and-election-statistics/voter-registration-statistics/2024%20Election%20Nov..pdf'}], 'method': 'Dated statewide registration shares calibrated to the saved world population; local affiliation is a smoothed game estimate, not official city records. Adult share and adult enrollment are assumptions. Voting preference is modeled separately.', 'other_definition': 'Unaffiliated and minor-party registrations combined; not all are Independent Party members.', 'election_method': 'Separate city voting-preference buckets preserve local partisan lean with neutral independents; affiliation is not treated as a guaranteed vote.'}
+REGISTRATION_REPUBLICAN_SHARES = {'Lancaster': 0.5850418601229217, 'Philadelphia': 0.27688598995221, 'Reading': 0.3866904651735735, 'Allentown': 0.42008558872868473, 'Hershey': 0.4528144092209251, 'Bethlehem': 0.42008558872868473, 'Scranton': 0.42008558872868473, 'Wilkes-Barre': 0.4528144092209251, 'Williamsport': 0.5178839225205591, 'Lock Haven': 0.5178839225205591, 'Shinglehouse': 0.6205477703826592, 'St. Marys': 0.5850418601229217, 'Warren': 0.5509927428996961, 'Harrisburg': 0.31583747874908524, 'Lewistown': 0.5850418601229217, 'State College': 0.35214740495960656, 'York': 0.42008558872868473, 'Chambersburg': 0.5509927428996961, 'Clearfield': 0.5850418601229217, 'Altoona': 0.5509927428996961, 'Bedford': 0.6205477703826592, 'Indiana': 0.48528681587690603, 'Somerset': 0.6205477703826592, 'Johnstown': 0.48528681587690603, 'Du Bois': 0.5850418601229217, 'Clarion': 0.5509927428996961, 'Corry': 0.5850418601229217, 'New Castle': 0.5178839225205591, 'Erie': 0.42008558872868473, 'Butler': 0.5509927428996961, 'Connellsville': 0.5509927428996961, 'Waynesburg': 0.5850418601229217, 'Uniontown': 0.5178839225205591, 'Pittsburgh': 0.31583747874908524, 'Bethel Park': 0.48528681587690603}
+REGISTRATION_OTHER_SHARE = 0.159
+def modeled_city_registration(data, republican_share, affiliation_share=None):
     population = data["population"]
     registered = round(population * MODELED_ENROLLMENT_RATE)
-    lean = max(0.0, min(1.0, republican_share / 100.0))
-    independent_fraction = data["independents"] / population if population else 0.0
-    independent_fraction = min(independent_fraction, 2 * min(lean, 1 - lean))
-    independents = round(registered * independent_fraction)
-    republican = max(0, min(registered - independents, round(registered * lean - independents / 2)))
-    return {
-        "population": population,
-        "registered_voters": registered,
-        "not_in_modeled_electorate": population - registered,
-        "registered_republicans": republican,
-        "registered_democrats": registered - independents - republican,
-        "independents": independents,
+    other = round(registered * REGISTRATION_OTHER_SHARE)
+    republican = round((registered-other) * (affiliation_share if affiliation_share is not None else 0.48156956004756246))
+    # These separate buckets feed the existing Python election engine.
+    lean = max(0., min(1., republican_share/100))
+    independent = round(registered * min(.24, 2*min(lean,1-lean)))
+    voting_republicans = max(0, min(registered-independent, round(registered*lean-independent/2)))
+    return {"population": population, "registered_voters": registered,
+        "not_in_modeled_electorate": population-registered,
+        "registered_democrats": registered-other-republican,
+        "registered_republicans": republican, "independents": other,
         "registration_is_modeled": True,
-    }
+        "election_democrats": registered-independent-voting_republicans,
+        "election_republicans": voting_republicans, "election_independents": independent}
 
 for _state, _cities in CITY_DATA.items():
     for _city, _data in list(_cities.items()):
-        _cities[_city] = modeled_city_registration(_data, CITY_PVI_REFERENCE[_city])
+        _cities[_city] = modeled_city_registration(_data, CITY_PVI_REFERENCE[_city], REGISTRATION_REPUBLICAN_SHARES[_city])
 
 CITY_POPULATIONS = {
  state: {
@@ -526,16 +523,16 @@ CITY_BASELINES = {}
 for state, cities in CITY_DATA.items():
  for city, data in cities.items():
      partisan_total = (
-         data["registered_democrats"] +
-         data["registered_republicans"]
+         data["election_democrats"] +
+         data["election_republicans"]
      )
      if partisan_total == 0:
          partisan_margin = 0.0
      else:
          partisan_margin = (
              (
-                 data["registered_democrats"] -
-                 data["registered_republicans"]
+                 data["election_democrats"] -
+                 data["election_republicans"]
              )
              * 100.0
              / partisan_total
@@ -1864,13 +1861,13 @@ def create_registered_voters(city):
          "population"
      ],
      "registered_democrats": data[
-         "registered_democrats"
+         "election_democrats"
      ],
      "registered_republicans": data[
-         "registered_republicans"
+         "election_republicans"
      ],
      "independents": data[
-         "independents"
+         "election_independents"
      ]
  }
 # ============================================================
