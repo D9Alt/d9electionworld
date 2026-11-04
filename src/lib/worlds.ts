@@ -6,6 +6,7 @@ import { CITY_PATHS as TEXAS_PATHS, STATES as TEXAS_STATES } from "./texas-geo";
 import { CITY_PATHS as PA_PATHS, STATES as PA_STATES } from "./pennsylvania-geo";
 import { CITY_PATHS as LA_PATHS, STATES as LA_STATES } from "./louisiana-geo";
 import { CITY_PATHS as AK_PATHS, STATES as AK_STATES } from "./alaska-geo";
+import { CITY_PATHS as FL_PATHS, STATES as FL_STATES } from "./florida-geo";
 
 export interface WorldDef {
   id: string;
@@ -118,6 +119,20 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     viewBox: "0 0 112 108",
     paths: AK_PATHS,
     states: AK_STATES,
+    pviParty: "Republican",
+    firstYear: 2026,
+  },
+  {
+    id: "florida",
+    name: "Republic of Florida",
+    shortName: "Florida",
+    simFile: "/sim/Florida_Simulator.py",
+    moduleName: "florida_sim",
+    historyName: "Florida.json",
+    dataBase: "/data/florida",
+    viewBox: "0 0 118 128",
+    paths: FL_PATHS,
+    states: FL_STATES,
     pviParty: "Republican",
     firstYear: 2026,
   },

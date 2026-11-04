@@ -25,3 +25,5 @@
 - [x] Verify Louisiana simulation, save/export and shared records
 - [x] Build Alaska from the newly uploaded WorldBox save with population, map, registration and elections
 - [x] Verify Alaska election cycles, save/export, shared records and mobile map
+- [ ] Build Florida geography, population, estimated registration and elections from the new WorldBox save
+- [ ] Verify Florida simulation, save/export and shared records

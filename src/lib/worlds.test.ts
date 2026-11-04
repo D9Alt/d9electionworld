@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { worldById } from "./worlds";
 
 describe("released worlds", () => {
+  it("includes Florida’s 48 cities, seven states and separate save", () => {
+    const world = worldById("florida");
+    expect(world.id).toBe("florida");
+    expect(Object.keys(world.paths)).toHaveLength(48);
+    expect(Object.keys(world.states)).toHaveLength(7);
+    expect(world.historyName).toBe("Florida.json");
+    expect(world.firstYear).toBe(2026);
+    expect(world.states["Biscayne"]).toContain("Miami");
+  });
   it("includes Alaska’s 33 WorldBox cities and separate save", () => {
     const world = worldById("alaska");
     expect(world.id).toBe("alaska");
