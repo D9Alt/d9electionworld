@@ -23,6 +23,11 @@ LEANS = {'Baton Rouge':35,'Lafayette':60,'Opelousas':40,'Shreveport':40,
     'Ferriday':35,'Winnsboro':65,'Tallulah':35,'Natchitoches':45,'Jonesboro':60,
     'Martin':75,'Spearsville':80,'Springhill':70,'Minden':60,'Ruston':60,
     'Monroe':40,'Pleasant Hill':75,'Saint Joseph':50}
+LEANS = globals().get('LEANS_OVERRIDE', LEANS)
+WORLD_NAME = globals().get('WORLD_NAME', 'Louisiana')
+WORLD_ID = WORLD_NAME.lower()
+REFERENCE = globals().get('REFERENCE', (.384,.340,.276,.78,.85,
+    [{'date':'2024-02-01','url':'https://electionstatistics.sos.la.gov/Data/Registration_Statistics/statewide/2024_0201_sta_comb.pdf'}]))
 zones = [z for c in world['cities'] for z in c['zones']]
 WIDTH = max(z.get('x',0) for z in zones)+1
 HEIGHT = max(z.get('y',0) for z in zones)+1
@@ -67,27 +72,26 @@ for node in ast.parse(source).body:
 lines=source.splitlines()
 for start,end,text in sorted(replacements,reverse=True): lines[start-1:end]=text.splitlines()
 source='\n'.join(lines)+'\n'
-source=shared.install_registration(source, shared.registration_source(data,LEANS,.384,.340,.276,.78,.85,
-    [{'date':'2024-02-01','url':'https://electionstatistics.sos.la.gov/Data/Registration_Statistics/statewide/2024_0201_sta_comb.pdf'}]))
-source=source.replace('Texas','Louisiana').replace('TEXAS','LOUISIANA').replace('texas_election_map_', 'louisiana_election_map_')
-path=ROOT/'public/sim/Louisiana_Simulator.py';path.write_text(source)
+source=shared.install_registration(source, shared.registration_source(data,LEANS,*REFERENCE))
+source=source.replace('Texas',WORLD_NAME).replace('TEXAS',WORLD_NAME.upper()).replace('texas_election_map_', WORLD_ID+'_election_map_')
+path=ROOT/f'public/sim/{WORLD_NAME}_Simulator.py';path.write_text(source)
 spec=importlib.util.spec_from_file_location('la_build',path);sim=importlib.util.module_from_spec(spec);spec.loader.exec_module(sim)
 history=sim.default_history();sim.ensure_ideology_data(history)
 history['geography_source']={'format':'WorldBox','cities':len(paths),'population':sum(population[c['id']] for c in world['cities']),
     'population_method':'Living saved human actors assigned to cities; omitted health uses the default positive value.',
     'voting_preference_source':'Assigned city game estimates, not official results.',
     'registration_source':'Dated statewide registration reference; local affiliation and eligibility are estimated.'}
-out=ROOT/'public/data/louisiana';out.mkdir(parents=True,exist_ok=True)
+out=ROOT/f'public/data/{WORLD_ID}';out.mkdir(parents=True,exist_ok=True)
 def save(name,obj): (out/(name+'.json.gz')).write_bytes(gzip.compress(json.dumps(obj,separators=(',',':')).encode(),mtime=0))
 save('seed',history);save('elections',{k:history[k] for k in ['year','election_history','past_elections','city_pvi']})
 save('people',{});save('political',{k:history[k] for k in ['seat_history','all_officeholders','representatives','governors','senators','president','vice_president']})
 save('properties',{'info':{'available':False},'cities':{}})
 save('cities',{c:{**d,'city':c,'state':s,'pvi':100-LEANS[c]} for s,cs in sim.CITY_DATA.items() for c,d in cs.items()})
-(ROOT/'src/lib/louisiana-geo.ts').write_text('// Generated from WorldBox occupied city zones.\nexport const CITY_PATHS = '+json.dumps(paths)+';\nexport const STATES = '+json.dumps(states)+';\n')
+(ROOT/f'src/lib/{WORLD_ID}-geo.ts').write_text('// Generated from WorldBox occupied city zones.\nexport const CITY_PATHS = '+json.dumps(paths)+';\nexport const STATES = '+json.dumps(states)+';\n')
 svg=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}">']
 for state,cs in states.items():
     svg.append('<g data-state="'+html.escape(state)+'">')
     for city in cs: svg.append('<path id="'+html.escape(city)+'" d="'+paths[city]['d']+'" fill="none" stroke="currentColor" stroke-width="0.1"><title>'+html.escape(city+' · '+state)+'</title></path>')
     svg.append('</g>')
-svg.append('</svg>');(ROOT/'public/sim/Louisiana_Cities.svg').write_text('\n'.join(svg))
-print('Louisiana:',len(paths),'cities;',history['geography_source']['population'],'residents;',len(states),'states;',WIDTH,HEIGHT)
+svg.append('</svg>');(ROOT/f'public/sim/{WORLD_NAME}_Cities.svg').write_text('\n'.join(svg))
+print(WORLD_NAME+':',len(paths),'cities;',history['geography_source']['population'],'residents;',len(states),'states;',WIDTH,HEIGHT)
