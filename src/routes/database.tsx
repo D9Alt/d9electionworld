@@ -202,13 +202,13 @@ function DatabasePage() {
             {tab === "cities" && (
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left font-mono text-xs uppercase">
-                  <tr><th className="p-2">City</th><th className="p-2">State / region</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.pviParty === "Republican" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">{worldDef.id === "pennsylvania" || worldDef.id === "louisiana" ? "Estimated registration" : "Modeled partisan lean"}</th></tr>
+                  <tr><th className="p-2">City</th><th className="p-2">State / region</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.pviParty === "Republican" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">{["pennsylvania", "louisiana", "alaska"].includes(worldDef.id) ? "Estimated registration" : "Modeled partisan lean"}</th></tr>
                 </thead>
                 <tbody>
                   {filteredCities.slice(page * PAGE, (page + 1) * PAGE).map((c) => {
                     const dem = c.pvi ?? 50;
                     const rep = 100 - dem;
-                    const affiliation = (worldDef.id === "pennsylvania" || worldDef.id === "louisiana") && c.registered_voters !== undefined;
+                    const affiliation = ["pennsylvania", "louisiana", "alaska"].includes(worldDef.id) && c.registered_voters !== undefined;
                     const total = c.registered_voters ?? 0;
                     const registrationD = total ? 100 * (c.registered_democrats ?? 0) / total : 0;
                     const registrationR = total ? 100 * (c.registered_republicans ?? 0) / total : 0;
@@ -249,7 +249,8 @@ function DatabasePage() {
           </div>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          {worldDef.id === "pennsylvania" || worldDef.id === "louisiana" ? `Population and boundaries come from your WorldBox save. Registration estimates use ${worldDef.id === "pennsylvania" ? "November 2024 Pennsylvania" : "February 2024 Louisiana"} statewide party proportions, with smoothed local estimates—not official city rolls. Enrollment assumes 78% adults and ${worldDef.id === "pennsylvania" ? "80" : "85"}% adult enrollment. Other includes unaffiliated and minor-party voters; voting lean is separate. Existing saves retain their prior counts until the next simulation.` : worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’s population, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
+          {worldDef.id === "alaska" ? "Population and boundaries come from your WorldBox save. Registration uses an October 2024 reported statewide reference: D 12.31%, R 23.96%, Other 63.73%; local shares are game estimates. Other combines nonpartisan, undeclared and minor-party voters. Enrollment assumes 76% adults and 85% adult enrollment. Voting lean is separately estimated. Elections follow this world's shared simulator rules, not Alaska's real top-four or ranked-choice system." : worldDef.id === "pennsylvania" || worldDef.id === "louisiana" ? `Population and boundaries come from your WorldBox save. Registration estimates use ${worldDef.id === "pennsylvania" ? "November 2024 Pennsylvania" : "February 2024 Louisiana"} statewide party proportions, with smoothed local estimates—not official city rolls. Enrollment assumes 78% adults and ${worldDef.id === "pennsylvania" ? "80" : "85"}% adult enrollment. Other includes unaffiliated and minor-party voters; voting lean is separate. Existing saves retain their prior counts until the next simulation.` : worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’spopulation, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
+          {worldDef.id === "alaska" && <a className="ml-1 underline" href="https://ballot-access.org/2024/10/03/new-alaska-registration-data-6/" target="_blank" rel="noreferrer">Registration reference</a>}
           {(worldDef.id === "pennsylvania" || worldDef.id === "louisiana") && <a className="ml-1 underline" href={worldDef.id === "pennsylvania" ? "https://www.pa.gov/content/dam/copapwp-pagov/en/dos/resources/voting-and-elections/voting-and-election-statistics/voter-registration-statistics/2024%20Election%20Nov..pdf" : "https://electionstatistics.sos.la.gov/Data/Registration_Statistics/statewide/2024_0201_sta_comb.pdf"} target="_blank" rel="noreferrer">Registration reference</a>}
         </p>
       </main>
