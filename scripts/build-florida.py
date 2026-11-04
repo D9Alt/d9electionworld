@@ -18,5 +18,8 @@ LEANS = {'Ferry Pass':60,'Hialeah':65,'Miami':50,'Pensacola':50,
 if __name__ == '__main__':
     runpy.run_path(str(pathlib.Path(__file__).with_name('build-louisiana.py')), init_globals={
         'WORLD_NAME':'Florida','LEANS_OVERRIDE':LEANS,
-        'REFERENCE':(.29,.39,.32,.79,.85,[
-            {'date':'provisional','note':'Provisional game registration assumptions; not official registration counts.'}])})
+        'REFERENCE':(.3133,.3961,.2906,.79,.85,[
+            {'date':'2025-01-31','url':'https://www.newsserviceflorida.com/latest/briefs/gop-registration-edge-grows-in-january/article_8e46d422-ea35-11ef-a2cf-0303a83548a6.html',
+             'note':'Reported Florida Division of Elections active registration totals; Other combines no party affiliation and minor parties.'},
+            {'url':'https://dos.fl.gov/elections/data-statistics/voter-registration-statistics/voter-registration-reports/voter-registration-by-party-affiliation',
+             'note':'Official registration reporting page.'}])})
