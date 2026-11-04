@@ -23,5 +23,5 @@
 - [x] Refine Pennsylvania registration estimates separately from voting lean
 - [x] Build Louisiana geography, population, registration and Python elections from the uploaded WorldBox save
 - [x] Verify Louisiana simulation, save/export and shared records
-- [ ] Build Alaska from the newly uploaded WorldBox save with population, map, registration and elections
-- [ ] Verify Alaska election cycles, save/export, shared records and mobile map
+- [x] Build Alaska from the newly uploaded WorldBox save with population, map, registration and elections
+- [x] Verify Alaska election cycles, save/export, shared records and mobile map
