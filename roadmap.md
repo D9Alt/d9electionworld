@@ -1,5 +1,10 @@
 # Roadmap
 
+- [ ] Add Arizona and Central California from the two uploaded WorldBox saves
+- [ ] Overhaul navigation, every tab and full-screen world selection; random map on sign-in
+- [ ] Add Python-backed live sandbox with -20 to +20 environment, names, qualities and cultural generation
+- [ ] Verify new worlds, sandbox updates, existing worlds and mobile/desktop layouts
+
 - [x] Merge past data and generate compressed browsing assets
 - [x] Share saved and newly simulated world data across every view
 - [x] Include every politician, election appearance and recorded tenure
