@@ -7,6 +7,8 @@ import { CITY_PATHS as PA_PATHS, STATES as PA_STATES } from "./pennsylvania-geo"
 import { CITY_PATHS as LA_PATHS, STATES as LA_STATES } from "./louisiana-geo";
 import { CITY_PATHS as AK_PATHS, STATES as AK_STATES } from "./alaska-geo";
 import { CITY_PATHS as FL_PATHS, STATES as FL_STATES } from "./florida-geo";
+import { CITY_PATHS as AZ_PATHS, STATES as AZ_STATES } from "./arizona-geo";
+import { CITY_PATHS as CC_PATHS, STATES as CC_STATES } from "./central-california-geo";
 
 export interface WorldDef {
   id: string;
@@ -135,6 +137,18 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     states: FL_STATES,
     pviParty: "Republican",
     firstYear: 2026,
+  },
+  {
+    id: "arizona", name: "Republic of Arizona", shortName: "Arizona",
+    simFile: "/sim/Arizona_Simulator.py", moduleName: "arizona_sim",
+    historyName: "Arizona.json", dataBase: "/data/arizona", viewBox: "0 0 64 64",
+    paths: AZ_PATHS, states: AZ_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "central-california", name: "Republic of Central California", shortName: "Central California",
+    simFile: "/sim/CentralCalifornia_Simulator.py", moduleName: "central_california_sim",
+    historyName: "CentralCalifornia.json", dataBase: "/data/central-california", viewBox: "0 0 64 64",
+    paths: CC_PATHS, states: CC_STATES, pviParty: "Republican", firstYear: 2026,
   },
 ];
 

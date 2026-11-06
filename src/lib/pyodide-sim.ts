@@ -1,5 +1,6 @@
 // Runs the user's original Python simulators + property builders unchanged, in the browser via Pyodide.
 import type { WorldDef } from "./worlds";
+import { rating, type History, type RaceView } from "./elections";
 
 const PYODIDE_VERSION = "0.26.4";
 const BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -33,12 +34,16 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
     const extras = world.extraFiles ?? [];
-    const [sim, builder, ...extraFiles] = await Promise.all([
+    const [sim, builder, sandbox, cultural, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
       world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
+      fetch("/sim/sandbox.py").then((r) => r.text()),
+      fetch("/sim/cultural_names.py").then((r) => r.text()),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
+    py.FS.writeFile(`${DIR}/sandbox.py`, sandbox);
+    py.FS.writeFile(`${DIR}/cultural_names.py`, cultural);
     if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
     extras.forEach((f, i) => {
       const content = extraFiles[i];
@@ -49,10 +54,13 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
 import sys, io, os, contextlib, importlib
 sys.path.insert(0, "${DIR}")
 import ${world.moduleName}
+import sandbox, cultural_names, json
+cultural_names.install(${world.moduleName}, "${world.id}")
 def _run_cycle(has_history):
     if not has_history and os.path.exists("${history}"):
         os.remove("${history}")
     importlib.reload(${world.moduleName})
+    cultural_names.install(${world.moduleName}, "${world.id}")
     ${world.moduleName}.PROPERTY_OPTIONS["skip"] = False
     ${world.moduleName}.HISTORY_FILE = "${history}"
     buf = io.StringIO()
@@ -65,6 +73,48 @@ def _run_cycle(has_history):
   instances.set(world.id, ready);
   ready.catch(() => instances.delete(world.id));
   return ready;
+}
+
+export interface SandboxCandidate {
+  name: string; party: string; quality: number; culture: string; home_city: string;
+}
+export interface SandboxSeat {
+  seatId: string; office: RaceView["office"]; seat: string; cities: string[];
+  candidates: SandboxCandidate[]; previousParty: string | null;
+}
+
+/** Compact personal political state only; never substitute seed records for a loaded world. */
+function sandboxSource(history: History | null, year: number) {
+  const source = { year } as Record<string, unknown>;
+  for (const key of ["politicians", "representatives", "governors", "senators", "president", "vice_president", "election_history", "seat_history"]) {
+    if (history?.[key] !== undefined) source[key] = history[key];
+  }
+  return source;
+}
+
+export async function createSandbox(world: WorldDef, history: History | null, seed: number): Promise<SandboxSeat[]> {
+  const py = await loadSimulator(world);
+  py.FS.writeFile(`${DIR}/sandbox_source.json`, JSON.stringify(sandboxSource(history, history?.year ?? world.firstYear)));
+  return JSON.parse(py.runPython(`
+_sandbox_source = json.load(open("${DIR}/sandbox_source.json"))
+json.dumps(sandbox.create_roster(${world.moduleName}, "${world.id}", _sandbox_source, ${seed}))
+`) as string);
+}
+
+export async function evaluateSandbox(world: WorldDef, seats: SandboxSeat[], environment: number, seed: number): Promise<RaceView[]> {
+  const py = await loadSimulator(world);
+  py.FS.writeFile(`${DIR}/sandbox_roster.json`, JSON.stringify(seats));
+  const races: RaceView[] = JSON.parse(py.runPython(`json.dumps(sandbox.evaluate(${world.moduleName}, _sandbox_source, json.load(open("${DIR}/sandbox_roster.json")), ${environment}, ${seed}))`) as string);
+  return races.map((race) => ({ ...race, rating: rating(race.winner_party, race.margin) }));
+}
+
+export async function generateSandboxName(world: WorldDef, culture: string, city: string, seed: number): Promise<string> {
+  const py = await loadSimulator(world);
+  py.FS.writeFile(`${DIR}/sandbox_name.json`, JSON.stringify({ culture, city, seed }));
+  return py.runPython(`
+_name_options = json.load(open("${DIR}/sandbox_name.json"))
+sandbox.rename(${world.moduleName}, _sandbox_source, _name_options["culture"], _name_options["city"], _name_options["seed"])
+`) as string;
 }
 
 /** Runs one election cycle (elections + property update). Input/output are the raw history bytes exactly as the simulator writes them. */
