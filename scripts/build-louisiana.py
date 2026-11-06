@@ -25,7 +25,7 @@ LEANS = {'Baton Rouge':35,'Lafayette':60,'Opelousas':40,'Shreveport':40,
     'Monroe':40,'Pleasant Hill':75,'Saint Joseph':50}
 LEANS = globals().get('LEANS_OVERRIDE', LEANS)
 WORLD_NAME = globals().get('WORLD_NAME', 'Louisiana')
-WORLD_ID = WORLD_NAME.lower()
+WORLD_ID = globals().get('WORLD_ID', WORLD_NAME.lower())
 REFERENCE = globals().get('REFERENCE', (.384,.340,.276,.78,.85,
     [{'date':'2024-02-01','url':'https://electionstatistics.sos.la.gov/Data/Registration_Statistics/statewide/2024_0201_sta_comb.pdf'}]))
 zones = [z for c in world['cities'] for z in c['zones']]
@@ -52,6 +52,8 @@ source=(ROOT/'public/sim/Texas_Simulator_Full.py').read_text()
 assignments={'RELIGION_ROWS':rows,'CITY_PVI_REFERENCE':LEANS,'CITY_DATA':data,
     'SENATE_SCHEDULE':schedule,'CITY_SVG_PATHS':{c:p['d'] for c,p in paths.items()},
     'SVG_VIEW_W':WIDTH,'SVG_VIEW_H':HEIGHT,'TEXAS_HISPANIC_SHARE':{},'TEXAS_STATEWIDE_HISPANIC_SHARE':0}
+assignments['CITY_CULTURE_WEIGHTS'] = globals().get('CITY_CULTURE_WEIGHTS', {})
+assignments['CULTURAL_NAME_POOLS'] = globals().get('CULTURAL_NAME_POOLS', {})
 replacements=[]
 name_function='''def generate_unique_name(home_city=None):
     for _ in range(10000):
@@ -72,6 +74,7 @@ for node in ast.parse(source).body:
 lines=source.splitlines()
 for start,end,text in sorted(replacements,reverse=True): lines[start-1:end]=text.splitlines()
 source='\n'.join(lines)+'\n'
+source += '\nCITY_CULTURE_WEIGHTS = '+repr(assignments['CITY_CULTURE_WEIGHTS'])+'\nCULTURAL_NAME_POOLS = '+repr(assignments['CULTURAL_NAME_POOLS'])+'\n'
 source=shared.install_registration(source, shared.registration_source(data,LEANS,*REFERENCE))
 source=source.replace('Texas',WORLD_NAME).replace('TEXAS',WORLD_NAME.upper()).replace('texas_election_map_', WORLD_ID+'_election_map_')
 path=ROOT/f'public/sim/{WORLD_NAME}_Simulator.py';path.write_text(source)
