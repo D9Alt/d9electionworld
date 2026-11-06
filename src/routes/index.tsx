@@ -21,14 +21,18 @@ import { getStaySignedIn, setStaySignedIn } from "@/lib/stay-signed-in";
 import { useWorld } from "@/lib/world";
 import { DEFAULT_WORLD } from "@/lib/worlds";
 import { YearPicker } from "@/components/YearPicker";
+import { WORLDS, type WorldDef } from "@/lib/worlds";
+import { SectionTabs } from "@/components/SectionTabs";
+import { Sandbox } from "@/components/Sandbox";
+import { Download, Upload, Trash2, Play, Vote, SlidersHorizontal } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Election World — Seven Worlds, Including Florida" },
-      { name: "description", content: "Simulate elections in Northern California, Indiana, Texas, Pennsylvania, Louisiana, Alaska and Florida with detailed maps, political records and JSON saves." },
-      { property: "og:title", content: "Election World — Seven Election Simulators" },
-      { property: "og:description", content: "Run elections across seven worlds with candidate percentages, flips, margins and complete political records." },
+      { title: "Election World — Nine Worlds & Live Sandbox" },
+      { name: "description", content: "Simulate elections across nine worlds, including Arizona and Central California, or explore live sandbox elections with editable candidates and environments." },
+      { property: "og:title", content: "Election World — Nine Worlds & Live Sandbox" },
+      { property: "og:description", content: "Detailed election maps, political archives and a live customizable election sandbox across nine worlds." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -46,6 +50,9 @@ function Index() {
   const [year, setYear] = useState<number | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [stay, setStay] = useState(true);
+  const [mode, setMode] = useState<"standard" | "sandbox">("standard");
+  const [signInWorld, setSignInWorld] = useState<WorldDef | null>(null);
+  useEffect(() => { setSignInWorld(WORLDS[Math.floor(Math.random() * WORLDS.length)] ?? DEFAULT_WORLD); }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { setStay(getStaySignedIn()); }, []);
   useEffect(() => {
@@ -122,11 +129,11 @@ function Index() {
   if (!user) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-background px-6 text-center">
-        <div className="w-full max-w-sm animate-in fade-in duration-500"><RegionMap world={DEFAULT_WORLD} cityRaces={{}} selected={null} onSelect={() => {}} /></div>
+        <div className="flex h-64 w-full max-w-sm items-center justify-center overflow-hidden animate-in fade-in duration-500">{signInWorld && <div className="w-56"><RegionMap world={signInWorld} cityRaces={{}} selected={null} onSelect={() => {}} /></div>}</div>
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Republic of Northern California</p>
-          <h1 className="mt-2 font-display text-5xl font-extrabold">Election Simulator</h1>
-          <p className="mt-3 text-muted-foreground">A century of elections is already in the books — 2026 to 2224. Sign in to simulate what happens next, starting in 2226.</p>
+          <p className="eyebrow">Nine worlds · endless elections</p>
+          <h1 className="mt-2 font-display text-5xl font-extrabold">Election World</h1>
+          <p className="mx-auto mt-3 max-w-md text-muted-foreground">Your worlds. Their political future.</p>
         </div>
         <div className="flex flex-col items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-500">
           <Button size="lg" onClick={async () => {
@@ -150,14 +157,14 @@ function Index() {
         <header className="flex flex-wrap items-end justify-between gap-4 pb-3">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">{worldDef.name}</p>
-            <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator{worldDef.beta && <span className="ml-3 align-middle rounded-sm bg-accent px-2 py-1 font-mono text-sm font-semibold">BETA</span>}</h1>
+            <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator</h1>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={simulate} disabled={!!busy || loading}>{busy ?? (loading ? "Loading saved world…" : `Simulate ${nextYear}`)}</Button>
-            <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={!!busy || loading}>Import JSON</Button>
-            <Button variant="outline" onClick={exportJson} disabled={!!busy || loading}>Export JSON</Button>
+          {mode === "standard" && <div className="flex flex-wrap gap-2">
+            <Button onClick={simulate} disabled={!!busy || loading}><Play/>{busy ?? (loading ? "Loading saved world…" : `Simulate ${nextYear}`)}</Button>
+            <Button variant="outline" size="icon" title="Import JSON" aria-label="Import JSON" onClick={() => fileRef.current?.click()} disabled={!!busy || loading}><Upload/></Button>
+            <Button variant="outline" size="icon" title="Export JSON" aria-label="Export JSON" onClick={exportJson} disabled={!!busy || loading}><Download/></Button>
             <AlertDialog>
-              <AlertDialogTrigger asChild><Button variant="outline" disabled={!hasSave || !!busy}>Clear</Button></AlertDialogTrigger>
+              <AlertDialogTrigger asChild><Button variant="outline" size="icon" title="Clear results" aria-label="Clear results" disabled={!hasSave || !!busy}><Trash2/></Button></AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Clear your saved results?</AlertDialogTitle>
@@ -171,23 +178,21 @@ function Index() {
             </AlertDialog>
             <input ref={fileRef} type="file" accept=".json,application/json" className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) importJson(f); e.target.value = ""; }} />
-          </div>
+          </div>}
         </header>
         <div className="masthead-rule" />
+        <div className="mt-4 inline-flex gap-1 rounded-md bg-muted p-1"><Button variant={mode === "standard" ? "default" : "ghost"} disabled={!!busy} onClick={() => setMode("standard")}><Vote/>Standard</Button><Button variant={mode === "sandbox" ? "default" : "ghost"} disabled={!!busy} onClick={() => setMode("sandbox")}><SlidersHorizontal/>Sandbox</Button></div>
 
-        {!history ? (
+        {mode === "sandbox" ? <Sandbox key={worldDef.id} history={history}/> : !history ? (
           <section className="py-20 text-center">
             <p className="font-display text-2xl">{busy ?? "Loading…"}</p>
           </section>
         ) : (
           <>
-            <nav className="mt-4 flex flex-wrap items-center gap-2">
-              {OFFICES.map((o) => (
-                <Button key={o} size="sm" variant={o === office ? "default" : "outline"} onClick={() => setOffice(o)}>{o}</Button>
-              ))}
-              <span className="mx-2 h-5 w-px bg-border" />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <SectionTabs items={OFFICES.map((value) => ({ value, label: value }))} value={office} onChange={setOffice}/>
               <YearPicker years={years} year={year} onChange={setYear} />
-            </nav>
+            </div>
 
             <div className="mt-5">
               {year && <ElectionResults races={races} cityRaces={cityRaces} office={office} year={year} selected={selected} onSelect={setSelected} world={worldDef} />}
