@@ -75,7 +75,7 @@
   --foreground: oklch(0.24 0.015 160);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.03 255);
-  --popover: oklch(0.985 0.008 85);
+  --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.03 255);
   --primary: oklch(0.32 0.055 165);
   --primary-foreground: oklch(0.97 0.01 85);
@@ -113,7 +113,7 @@
   --dem-3: #4d91d1;
   --dem-4: #1559a6;
   --neutral-map: #bdbdbd;
-  --no-race: oklch(0.9 0.01 85);
+  --no-race: oklch(0.91 0.009 160);
   --map-border: #333333;
   --flip-mark: oklch(0.98 0.01 85 / 0.85);
   --dem: #1559a6;
@@ -144,6 +144,26 @@
     stroke-width: 0.35px;
   }
   .masthead-rule { border-top: 1px solid var(--border); }
+  .eyebrow { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted-foreground); }
+  .world-dialog { inset: 0; left: 0; top: 0; width: 100%; height: 100dvh; max-width: none; transform: none; border: 0; border-radius: 0; padding: 0; display: block; overflow-y: auto; }
+  .world-tile { transition: border-color 180ms, background-color 180ms; box-shadow: none; }
+  .world-tile:hover { background: var(--secondary); }
+  .nav-link { color: var(--muted-foreground); border-bottom: 2px solid transparent; }
+  .nav-link-active { color: var(--primary); border-bottom-color: var(--primary); }
+  .section-tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--border); margin-top: 12px; }
+  .section-tab { border-radius: 0; border-bottom: 2px solid transparent; padding: 10px 12px; height: 42px; font-size: 12px; color: var(--muted-foreground); }
+  .section-tab-active { border-bottom-color: var(--primary); color: var(--primary); background: var(--secondary); }
+  main > header h1 { font-size: 36px; line-height: 1.15; }
+  main table th { font-weight: 500; padding: 12px; }
+  main table td { padding: 10px 12px; }
+  main table { line-height: 1.5; }
+}
+
+@media (max-width: 640px) {
+  main > header h1 { font-size: 30px; }
+  .section-tab { padding: 8px; font-size: 11px; }
+  main table { font-size: 12px; }
+  main table th, main table td { padding: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

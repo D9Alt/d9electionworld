@@ -1,51 +1,36 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useWorld } from "@/lib/world";
-import { WORLDS } from "@/lib/worlds";
+import { useState } from "react";
+import { Globe2, ChevronDown, LogOut, Vote, BookOpen, Users, Library, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { WorldSelection } from "./WorldSelection";
 
 const LINKS = [
-  { to: "/", label: "Simulator" },
-  { to: "/history", label: "Elections" },
-  { to: "/lookup", label: "Lookup" },
-  { to: "/politics", label: "Political History" },
-  { to: "/database", label: "Database" },
+  { to: "/", label: "Simulator", icon: Vote },
+  { to: "/history", label: "Elections", icon: BookOpen },
+  { to: "/lookup", label: "Lookup", icon: Search },
+  { to: "/politics", label: "Politics", icon: Users },
+  { to: "/database", label: "Database", icon: Library },
 ] as const;
 
 export function AppNav() {
-  const { user, world, worldDef, setWorldId, loading } = useWorld();
+  const { user, world, worldDef, loading } = useWorld();
+  const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <Select value={worldDef.id} onValueChange={setWorldId} disabled={loading}>
-          <SelectTrigger aria-label="Choose world" className="h-9 w-auto gap-2 border-none px-2 font-display text-lg font-extrabold shadow-none">
-            <SelectValue>
-              {worldDef.shortName} <span className="text-muted-foreground">{world?.year ?? worldDef.firstYear}</span>
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {WORLDS.map((w) => (
-              <SelectItem key={w.id} value={w.id}>
-                {w.name}{w.beta ? " (Beta)" : ""}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <nav className="flex flex-1 flex-wrap items-center gap-1">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 sm:pb-3">
+        <Button variant="ghost" aria-label="Choose world" disabled={loading} onClick={() => setOpen(true)} className="min-w-0 max-w-[80%] gap-2 px-0 font-semibold"><Globe2/><span className="truncate">{worldDef.shortName}</span><span className="font-mono text-xs text-muted-foreground">{world?.year ?? worldDef.firstYear}</span><ChevronDown/></Button>
+        <nav className="order-3 flex w-full justify-between overflow-x-auto sm:order-none sm:w-auto sm:flex-1 sm:justify-center" aria-label="Main navigation">
           {LINKS.map((l) => (
-            <Link key={l.to} to={l.to}>
-              <Button size="sm" variant={pathname === l.to ? "secondary" : "ghost"} className="font-mono text-xs">
-                {l.label}
-              </Button>
-            </Link>
+            <Button key={l.to} asChild size="sm" variant="ghost" className={`nav-link h-12 flex-col gap-1 rounded-none px-2 text-[10px] sm:h-9 sm:flex-row sm:px-3 sm:text-xs ${pathname === l.to ? "nav-link-active" : ""}`}><Link to={l.to}><l.icon/>{l.label}</Link></Button>
           ))}
         </nav>
-        {user && <Button size="sm" variant="ghost" className="font-mono text-xs" onClick={() => supabase.auth.signOut()}>
-          Sign out
-        </Button>}
+        {user && <Button size="icon" variant="ghost" className="ml-auto" aria-label="Sign out" title="Sign out" onClick={() => supabase.auth.signOut()}><LogOut/></Button>}
       </div>
+      <Dialog open={open} onOpenChange={setOpen}><DialogContent aria-describedby={undefined} className="world-dialog"><DialogTitle className="sr-only">Choose your world</DialogTitle><WorldSelection onChoose={() => setOpen(false)}/></DialogContent></Dialog>
     </header>
   );
 }
