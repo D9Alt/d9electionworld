@@ -1,5 +1,10 @@
 # Roadmap
 
+- [ ] Extend sandbox environment controls and validation to -30 through +30
+- [ ] Default sandbox races to current incumbents and qualities, with random challengers
+- [ ] Replace Google account access with email sign-in, display-name profiles and confirmed account creation
+- [ ] Verify incumbent scenarios, account flows and responsive layouts
+
 - [ ] Add Arizona and Central California from the two uploaded WorldBox saves
 - [ ] Overhaul navigation, every tab and full-screen world selection; random map on sign-in
 - [ ] Add Python-backed live sandbox with -20 to +20 environment, names, qualities and cultural generation

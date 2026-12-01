@@ -77,10 +77,11 @@ def _run_cycle(has_history):
 
 export interface SandboxCandidate {
   name: string; party: string; quality: number; culture: string; home_city: string;
+  isIncumbent?: boolean;
 }
 export interface SandboxSeat {
   seatId: string; office: RaceView["office"]; seat: string; cities: string[];
-  candidates: SandboxCandidate[]; previousParty: string | null;
+  candidates: SandboxCandidate[]; previousParty: string | null; incumbentIndex: number | null;
 }
 
 /** Compact personal political state only; never substitute seed records for a loaded world. */

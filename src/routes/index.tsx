@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { AuthPanel } from "@/components/AuthPanel";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -16,8 +15,8 @@ import {
   type History, type Office,
 } from "@/lib/elections";
 import { runCycle, loadSimulator } from "@/lib/pyodide-sim";
-import { loadElections, slimHistory } from "@/lib/data";
-import { getStaySignedIn, setStaySignedIn } from "@/lib/stay-signed-in";
+import { loadElections, loadPolitical, slimHistory } from "@/lib/data";
+import { getStaySignedIn } from "@/lib/stay-signed-in";
 import { useWorld } from "@/lib/world";
 import { DEFAULT_WORLD } from "@/lib/worlds";
 import { YearPicker } from "@/components/YearPicker";
@@ -57,7 +56,18 @@ function Index() {
   useEffect(() => { setStay(getStaySignedIn()); }, []);
   useEffect(() => {
     let live = true; setSeedHistory(null);
-    loadElections(worldDef).then((data) => { if (live) setSeedHistory(slimHistory(data)); }).catch(() => live && toast.error("Couldn't load the election records"));
+    Promise.all([loadElections(worldDef), loadPolitical(worldDef)]).then(([elections, political]) => {
+      if (live) setSeedHistory({
+        ...slimHistory(elections),
+        politicians: Object.fromEntries(political.all_officeholders.map((person) => [person.name, person])),
+        representatives: political.representatives,
+        governors: political.governors,
+        senators: political.senators,
+        president: political.president,
+        vice_president: political.vice_president,
+        seat_history: political.seat_history,
+      });
+    }).catch(() => live && toast.error("Couldn't load the election records"));
     return () => { live = false; };
   }, [worldDef.id]);
   useEffect(() => { if (user) loadSimulator(worldDef).catch(() => {}); }, [user?.id, worldDef.id]);
@@ -135,16 +145,8 @@ function Index() {
           <h1 className="mt-2 font-display text-5xl font-extrabold">Election World</h1>
           <p className="mx-auto mt-3 max-w-md text-muted-foreground">Your worlds. Their political future.</p>
         </div>
-        <div className="flex flex-col items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <Button size="lg" onClick={async () => {
-            setStaySignedIn(stay);
-            const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-            if (r.error) toast.error("Google sign-in failed");
-          }}>Sign in with Google</Button>
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-            <Checkbox checked={stay} onCheckedChange={(v) => setStay(v === true)} />
-            Stay signed in on this device
-          </label>
+        <div className="w-full max-w-sm animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <AuthPanel stay={stay} onStayChange={setStay} />
         </div>
       </main>
     );

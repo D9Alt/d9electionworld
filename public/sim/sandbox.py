@@ -1,24 +1,27 @@
 """Isolated, repeatable previews using each world's original Python election engine."""
 import copy
 import hashlib
-import json
 import random
 from cultural_names import generate_name, infer_culture
+
 
 def _seed(value):
     return int.from_bytes(hashlib.sha256(str(value).encode()).digest()[:8], 'big')
 
+
 def _environment(value):
     value = float(value)
-    if not -20 <= value <= 20:
-        raise ValueError('Environment must be between -20 and +20')
+    if not -30 <= value <= 30:
+        raise ValueError('Environment must be between -30 and +30')
     return value
+
 
 def _quality(value):
     value = float(value)
     if not 0 <= value <= 100:
         raise ValueError('Quality must be between 0 and 100')
     return value
+
 
 def _isolated(sim, source, action):
     saved = {key: getattr(sim, key, None) for key in ['history', 'current_year', 'CANDIDATES_USED_THIS_YEAR']}
@@ -36,6 +39,21 @@ def _isolated(sim, source, action):
             setattr(sim, key, value)
         random.setstate(rng)
 
+
+def _current_incumbent(source, office, seat):
+    if office == 'President':
+        incumbent = source.get('president')
+    else:
+        key = {'Representative': 'representatives', 'Governor': 'governors', 'Senator': 'senators'}[office]
+        incumbent = source.get(key, {}).get(seat)
+    if not isinstance(incumbent, dict) or not incumbent.get('name'):
+        return None
+    person = copy.deepcopy(incumbent)
+    person.setdefault('quality', 50)
+    person.setdefault('terms', 1)
+    return person
+
+
 def create_roster(sim, world_id, source, seed=1):
     def build():
         random.seed(_seed(str(seed) + world_id))
@@ -50,19 +68,31 @@ def create_roster(sim, world_id, source, seed=1):
         seats.append(('President', 'Nationwide', None, list(sim.CITY_TO_STATE)))
         roster = []
         for office, seat, state, cities in seats:
+            incumbent = _current_incumbent(source, office, seat)
             candidates = []
-            for party in ['Democrat', 'Republican']:
-                city = random.choice(cities)
-                person = sim.generate_candidate(party, office, state or sim.CITY_TO_STATE[city], city)
+            incumbent_index = None
+            for index, party in enumerate(['Democrat', 'Republican']):
+                if incumbent and incumbent.get('party') == party:
+                    person = copy.deepcopy(incumbent)
+                    incumbent_index = index
+                else:
+                    city = random.choice(cities)
+                    person = sim.generate_candidate(party, office, state or sim.CITY_TO_STATE[city], city)
+                city = person.get('home_city') or random.choice(cities)
+                person['home_city'] = city
+                person['home_state'] = person.get('home_state') or state or sim.CITY_TO_STATE[city]
                 person['culture'] = infer_culture(sim, world_id, city)
+                person['isIncumbent'] = bool(incumbent and incumbent.get('party') == party)
                 candidates.append(person)
             seat_id = office + ' | ' + seat
             prior = source.get('election_history', {}).get(seat_id, [])
-            previous = max(prior, key=lambda r:r['year']).get('winner_party') if prior else None
+            previous = max(prior, key=lambda r: r['year']).get('winner_party') if prior else None
             roster.append({'seatId': seat_id, 'office': office, 'seat': seat, 'cities': cities,
-                           'candidates': candidates, 'previousParty': previous})
+                           'candidates': candidates, 'previousParty': previous,
+                           'incumbentIndex': incumbent_index})
         return roster
     return _isolated(sim, source, build)
+
 
 def evaluate(sim, source, roster, environment, seed=1):
     environment = _environment(environment)
@@ -73,16 +103,25 @@ def evaluate(sim, source, roster, environment, seed=1):
             d, r = copy.deepcopy(row['candidates'])
             d['quality'] = _quality(d['quality'])
             r['quality'] = _quality(r['quality'])
-            result = sim.simulate_election(d, r, environment, incumbent=None, office=row['office'], cities=row['cities'])
-            candidates = [{**person, 'city':person.get('home_city'), 'state':person.get('home_state'), 'percent':pct}
-                          for person, pct in [(d,result['democratic_percent']), (r,result['republican_percent'])]]
-            races.append({'year':sim.current_year, 'office':row['office'], 'seat':row['seat'], 'seatId':row['seatId'],
-                          'winner':result['winner']['name'], 'winner_party':result['winner_party'], 'margin':result['margin'],
-                          'candidates':candidates, 'previousParty':row['previousParty'],
-                          'flipped':bool(row['previousParty'] and row['previousParty'] != result['winner_party']),
-                          'incumbent_status':'Sandbox open seat', 'election_type':'Sandbox'})
+            incumbent_index = row.get('incumbentIndex')
+            incumbent = [d, r][incumbent_index] if incumbent_index in (0, 1) else None
+            result = sim.simulate_election(d, r, environment, incumbent=incumbent, office=row['office'], cities=row['cities'])
+            candidates = [{**person, 'city': person.get('home_city'), 'state': person.get('home_state'), 'percent': pct}
+                          for person, pct in [(d, result['democratic_percent']), (r, result['republican_percent'])]]
+            if incumbent is None:
+                status = 'Sandbox open seat'
+            elif result['winner']['name'] == incumbent['name']:
+                status = 'Incumbent re-elected'
+            else:
+                status = 'Incumbent defeated'
+            races.append({'year': sim.current_year, 'office': row['office'], 'seat': row['seat'], 'seatId': row['seatId'],
+                          'winner': result['winner']['name'], 'winner_party': result['winner_party'], 'margin': result['margin'],
+                          'candidates': candidates, 'previousParty': row['previousParty'],
+                          'flipped': bool(row['previousParty'] and row['previousParty'] != result['winner_party']),
+                          'incumbent_status': status, 'election_type': 'Sandbox'})
         return races
     return _isolated(sim, source, run)
+
 
 def rename(sim, source, culture, city, seed):
     def run():
