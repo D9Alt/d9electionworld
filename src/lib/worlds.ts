@@ -9,6 +9,7 @@ import { CITY_PATHS as AK_PATHS, STATES as AK_STATES } from "./alaska-geo";
 import { CITY_PATHS as FL_PATHS, STATES as FL_STATES } from "./florida-geo";
 import { CITY_PATHS as AZ_PATHS, STATES as AZ_STATES } from "./arizona-geo";
 import { CITY_PATHS as CC_PATHS, STATES as CC_STATES } from "./central-california-geo";
+import { CITY_PATHS as CO_PATHS, STATES as CO_STATES } from "./colorado-geo";
 
 export interface WorldDef {
   id: string;
@@ -149,6 +150,12 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     simFile: "/sim/CentralCalifornia_Simulator.py", moduleName: "central_california_sim",
     historyName: "CentralCalifornia.json", dataBase: "/data/central-california", viewBox: "0 0 64 64",
     paths: CC_PATHS, states: CC_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "colorado", name: "Republic of Colorado", shortName: "Colorado",
+    simFile: "/sim/Colorado_Simulator.py", moduleName: "colorado_sim",
+    historyName: "Colorado.json", dataBase: "/data/colorado", viewBox: "0 0 80 56",
+    paths: CO_PATHS, states: CO_STATES, pviParty: "Republican", firstYear: 2026,
   },
 ];
 

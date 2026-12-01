@@ -28,10 +28,10 @@ import { Download, Upload, Trash2, Play, Vote, SlidersHorizontal } from "lucide-
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Election World — Nine Worlds & Live Sandbox" },
-      { name: "description", content: "Simulate elections across nine worlds, including Arizona and Central California, or explore live sandbox elections with editable candidates and environments." },
-      { property: "og:title", content: "Election World — Nine Worlds & Live Sandbox" },
-      { property: "og:description", content: "Detailed election maps, political archives and a live customizable election sandbox across nine worlds." },
+      { title: "Election World — Ten Worlds & Live Sandbox" },
+      { name: "description", content: "Simulate elections across ten worlds, including Colorado, Arizona and Central California, or explore live sandbox elections with editable candidates and environments." },
+      { property: "og:title", content: "Election World — Ten Worlds & Live Sandbox" },
+      { property: "og:description", content: "Detailed election maps, political archives and a live customizable election sandbox across ten worlds." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -141,7 +141,7 @@ function Index() {
       <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-background px-6 text-center">
         <div className="flex h-64 w-full max-w-sm items-center justify-center overflow-hidden animate-in fade-in duration-500">{signInWorld && <div className="w-56"><RegionMap world={signInWorld} cityRaces={{}} selected={null} onSelect={() => {}} /></div>}</div>
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <p className="eyebrow">Nine worlds · endless elections</p>
+          <p className="eyebrow">Ten worlds · endless elections</p>
           <h1 className="mt-2 font-display text-5xl font-extrabold">Election World</h1>
           <p className="mx-auto mt-3 max-w-md text-muted-foreground">Your worlds. Their political future.</p>
         </div>

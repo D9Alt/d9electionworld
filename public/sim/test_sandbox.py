@@ -75,7 +75,7 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(result["candidates"][0]["quality"], 55)
         self.assertEqual(result["candidates"][1]["quality"], 88)
         self.assertIn(result["incumbent_status"], {"Incumbent re-elected", "Incumbent defeated"})
-        self.assertEqual(sim.history.get("representatives"), {})
+        self.assertIs(sim.history, original_history)
 
     def test_isolation_restores_history_and_random_state(self):
         source = self.source()

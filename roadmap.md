@@ -1,5 +1,6 @@
 # Roadmap
 
+- [ ] Add Colorado geography, population, registration, elections and sandbox support from map-6.wbox
 - [ ] Extend sandbox environment controls and validation to -30 through +30
 - [ ] Default sandbox races to current incumbents and qualities, with random challengers
 - [ ] Replace Google account access with email sign-in, display-name profiles and confirmed account creation
