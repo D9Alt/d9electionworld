@@ -34,7 +34,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
     const extras = world.extraFiles ?? [];
-    const [sim, builder, sandbox, cultural, controls, registration, polling, votingReference, ...extraFiles] = await Promise.all([
+    const [sim, builder, sandbox, cultural, controls, registration, polling, votingReference, demographicModule, demographicData, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
       world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
       fetch("/sim/sandbox.py").then((r) => r.text()),
@@ -43,6 +43,8 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
       fetch("/sim/registration.py").then((r) => r.text()),
       fetch("/sim/polling.py").then((r) => r.text()),
       fetch("/sim/voting_reference.py").then((r) => r.text()),
+      fetch("/sim/demographics.py").then((r) => r.text()),
+      fetch("/data/demographic-references.json").then((r) => r.text()),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
@@ -52,6 +54,8 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     py.FS.writeFile(`${DIR}/registration.py`, registration);
     py.FS.writeFile(`${DIR}/polling.py`, polling);
     py.FS.writeFile(`${DIR}/voting_reference.py`, votingReference);
+    py.FS.writeFile(`${DIR}/demographics.py`, demographicModule);
+    py.FS.writeFile(`${DIR}/demographic_data.json`, demographicData);
     if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
     extras.forEach((f, i) => {
       const content = extraFiles[i];
@@ -115,6 +119,7 @@ def _run_cycle(has_history, environment=None, environment_name=None, scandals=No
 export interface SandboxCandidate {
   name: string; party: string; quality: number; culture: string; home_city: string;
   isIncumbent?: boolean;
+  demographic_group?: string; race?: string; ethnicity?: string;
 }
 export interface SandboxSeat {
   seatId: string; office: RaceView["office"]; seat: string; cities: string[];
@@ -157,11 +162,11 @@ sandbox.rename(${world.moduleName}, _sandbox_source, _name_options["culture"], _
 
 /** Runs one election cycle (elections + property update). Input/output are the raw history bytes exactly as the simulator writes them. */
 export interface NextEnvironment { name: string; strength: number }
-export interface CandidateScandal { severity: number; description: string }
+export interface CandidateScandal { severity: number; description: string; fundraising?: number }
 export type ScandalSettings = Record<string, Record<string, CandidateScandal>>;
 export interface UpcomingMatchup {
   seatId: string; seat: string; office: RaceView["office"]; candidates: SandboxCandidate[];
-  poll: { democratic_percent: number; republican_percent: number; margin_of_error: number; sample_size: number; confidence_level: number };
+  poll: { democratic_percent: number; republican_percent: number; undecided_percent: number; margin_of_error: number; sample_size: number; confidence_level: number };
 }
 
 export async function prepareElection(world: WorldDef, history: Uint8Array, environment: NextEnvironment): Promise<UpcomingMatchup[]> {

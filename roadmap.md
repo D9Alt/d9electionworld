@@ -2,7 +2,10 @@
 
 ## Names, Wyoming, and election customization
 - [ ] Clean numeric name suffixes and spacing without renaming existing saved people
-- [ ] Add person race/culture details — clarify race categories before assigning them
+- [ ] Add simulated person race/ethnicity and culture details using sourced real-life local demographic proportions
+- [ ] Apply all-White overrides for NorCal, KS, WY, CO, IN, PA, WV and ND except Native American Rolla/Fort Yates
+- [ ] Apply White/Black SC-TN-LA, White/Black/Hispanic FL, White/Hispanic TX-CentralCal and location-specific Alaska groups
+- [ ] Use White/Navajo/Hispanic Arizona, diverse New Jersey, and city-specific regional patterns
 - [ ] Make Wyoming’s map rectangular while preserving city identities and population
 - [ ] Refine fair, transparent registration estimates outside NorCal
 - [ ] Add customizable candidate fundraising before elections

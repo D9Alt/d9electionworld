@@ -1,5 +1,6 @@
 """Optional cultural naming adapter; never changes election arithmetic or saves."""
 import random
+import re
 
 POOLS = {
     'Gullah': (
@@ -85,20 +86,33 @@ def infer_culture(sim, world_id, city):
         return 'Hispanic' if random.random() < .65 else 'Standard'
     return 'Standard'
 
-def generate_name(sim, culture='Standard', city=None):
+def generate_name(sim, culture='Standard', city=None, preserve_original=False):
     pools = getattr(sim, 'CULTURAL_NAME_POOLS', {}).get(culture) or POOLS.get(culture)
     if not pools:
         import inspect
         generator = getattr(sim, '_original_name_generator', sim.generate_unique_name)
-        return generator(city) if len(inspect.signature(generator).parameters) else generator()
+        generated = generator(city) if len(inspect.signature(generator).parameters) else generator()
+        if preserve_original:
+            return generated
+        name, gender = generated
+        cleaned = re.sub(r'\s*\d+$', '', name).strip()
+        if cleaned and cleaned != 'Politician' and cleaned not in sim.history.get('politicians', {}):
+            return cleaned, gender
+        firsts = getattr(sim, 'MALE_NAMES', ['James', 'William', 'John']) if gender == 'Male' else getattr(sim, 'FEMALE_NAMES', ['Mary', 'Anna', 'Sarah'])
+        lasts = getattr(sim, 'LAST_NAMES', ['Smith', 'Brown', 'Williams'])
+        for _ in range(10000):
+            name = ' '.join([random.choice(firsts), random.choice(firsts), random.choice(lasts)])
+            if name not in sim.history.get('politicians', {}):
+                return name, gender
+        raise ValueError('Name pool exhausted; expand cultural names rather than adding numbers')
     gender = random.choice(['Male', 'Female'])
     for _ in range(10000):
         first = random.choice(pools[0] if gender == 'Male' else pools[1])
         last = random.choice(pools[2])
-        name = first + ' ' + last
+        name = first + ' ' + last if _ < 200 else first + ' ' + random.choice(pools[0] if gender == 'Male' else pools[1]) + ' ' + last
         if name not in sim.history.get('politicians', {}):
             return name, gender
-    return name + ' ' + str(random.randint(100000, 999999)), gender
+    raise ValueError('Cultural name pool exhausted; expand names rather than adding numbers')
 
 def install(sim, world_id):
     """Wrap candidate creation so even legacy generators know the hometown."""
@@ -121,10 +135,19 @@ def install(sim, world_id):
             bound.arguments['home_state'] = state
         culture = infer_culture(sim, world_id, city)
         saved = sim.generate_unique_name
-        sim.generate_unique_name = lambda *a, **k: generate_name(sim, culture, city)
+        sim.generate_unique_name = lambda *a, **k: generate_name(sim, culture, city, world_id == 'norcal')
         try:
             result = original(*bound.args, **bound.kwargs)
             result['culture'] = culture
+            if world_id != 'norcal':
+                import demographics
+                traits = demographics.profile(world_id, result['name'], city)
+                if traits:
+                    result.update(traits)
+                    if culture == 'Standard' and traits['demographic_group'] in {'Hispanic', 'Navajo'}:
+                        culture = traits['demographic_group']
+                        result['name'], result['gender'] = generate_name(sim, culture, city)
+                        result['culture'] = culture
             return result
         finally:
             sim.generate_unique_name = saved

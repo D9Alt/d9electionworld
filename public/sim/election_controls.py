@@ -13,6 +13,20 @@ def validate_scandal(value):
     return value
 
 
+def validate_fundraising(value):
+    value = float(value)
+    if not math.isfinite(value) or not 0 <= value <= 1_000_000_000:
+        raise ValueError('Fundraising must be between $0 and $1 billion')
+    return value
+
+
+def fundraising_advantage(democratic, republican):
+    """Diminishing campaign reach, capped at three percentage points either way."""
+    d = validate_fundraising(democratic)
+    r = validate_fundraising(republican)
+    return .03 * (math.log1p(d/1000)-math.log1p(r/1000))/math.log1p(1_000_000)
+
+
 def ticket_split_rate(world_id, candidate, opponent, city_lean):
     if world_id != 'kansas':
         return 0.0
@@ -28,6 +42,8 @@ def controlled_election(sim, world_id, democrat, republican, environment, incumb
     original = sim.create_registered_voters
     scandals = scandals or {}
     severity = {party: validate_scandal(scandals.get(party, {}).get('severity', 0)) for party in ('Democrat', 'Republican')}
+    funds = {party: validate_fundraising(scandals.get(party, {}).get('fundraising', 0)) for party in ('Democrat', 'Republican')}
+    campaign_shift = fundraising_advantage(funds['Democrat'], funds['Republican'])
     moved = {'Democrat': 0, 'Republican': 0}
     split = {'Democrat': 0, 'Republican': 0}
     def voters(city):
@@ -44,6 +60,15 @@ def controlled_election(sim, world_id, democrat, republican, environment, incumb
         r_split = round(max(0, r_pool-r_scandal) * ticket_split_rate(world_id, democrat, republican, lean))
         row['registered_democrats'] = d-d_scandal-d_split+r_scandal+r_split
         row['registered_republicans'] = r-r_scandal-r_split+d_scandal+d_split
+        influence = round((d+r+row.get('independents', 0))*abs(campaign_shift))
+        if campaign_shift > 0:
+            influence = min(influence, row['registered_republicans'])
+            row['registered_republicans'] -= influence
+            row['registered_democrats'] += influence
+        elif campaign_shift < 0:
+            influence = min(influence, row['registered_democrats'])
+            row['registered_democrats'] -= influence
+            row['registered_republicans'] += influence
         moved['Democrat'] += d_scandal
         moved['Republican'] += r_scandal
         split['Democrat'] += d_split
@@ -55,6 +80,7 @@ def controlled_election(sim, world_id, democrat, republican, environment, incumb
         result['scandals'] = copy.deepcopy(scandals)
         result['scandal_crossovers'] = moved
         result['ticket_split_crossovers'] = split
+        result['fundraising'] = funds
         return result
     finally:
         sim.create_registered_voters = original
@@ -143,7 +169,7 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
             for field in ('democratic_votes', 'republican_votes'):
                 if field in result:
                     race[field] = result[field]
-            for field in ('scandals', 'scandal_crossovers', 'ticket_split_crossovers'):
+            for field in ('scandals', 'scandal_crossovers', 'ticket_split_crossovers', 'fundraising'):
                 race[field] = result.get(field, {})
             if all(field in race for field in ('democratic_votes', 'republican_votes')):
                 race['total_votes'] = race['democratic_votes'] + race['republican_votes']
@@ -179,7 +205,14 @@ def forecast(sim, world_id, rows, environment, scandals):
                 result = controlled_election(sim, world_id, d, r, environment, copy.deepcopy(row['incumbent']), row['office'], row['cities'], scandals.get(row['seatId'], {}))
                 support += result['democratic_percent'] / 100
                 electorate = result['democratic_votes'] + result['republican_votes']
-            poll = sample_poll(support / 12, max(1, min(600, electorate)), seed ^ 0x504F4C4C)
+            support /= 12
+            campaign = scandals.get(row['seatId'], {})
+            severity = sum(validate_scandal(campaign.get(p, {}).get('severity', 0)) for p in ('Democrat', 'Republican'))/200
+            funds = sum(validate_fundraising(campaign.get(p, {}).get('fundraising', 0)) for p in ('Democrat', 'Republican'))
+            familiarity = sum(c['name'] == (row.get('incumbent') or {}).get('name') for c in row['candidates'])/2
+            # Uncertainty belongs to the survey, never to recorded election votes.
+            undecided = min(.30, max(.05, .08+.10*(1-abs(2*support-1))+.05*(1-familiarity)+.04*severity-.04*math.log1p(funds/1000)/math.log1p(2_000_000)))
+            poll = sample_poll(support, max(1, min(600, electorate)), seed ^ 0x504F4C4C, undecided)
             polls.append({'seatId': row['seatId'], 'seat': row['seat'], 'office': row['office'],
                           'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in row['candidates']],
                           'poll': poll})
