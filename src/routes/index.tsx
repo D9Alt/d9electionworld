@@ -14,7 +14,8 @@ import {
   OFFICES, cityRaceMap, electionYears, isValidHistory, racesFor,
   type History, type Office,
 } from "@/lib/elections";
-import { runCycle, previewEnvironment, type NextEnvironment } from "@/lib/pyodide-sim";
+import { runCycle, previewEnvironment, prepareElection, forecastElection, type NextEnvironment, type UpcomingMatchup, type ScandalSettings } from "@/lib/pyodide-sim";
+import { UpcomingElection } from "@/components/UpcomingElection";
 import { Slider } from "@/components/ui/slider";
 import { loadElections, loadPolitical, slimHistory } from "@/lib/data";
 import { getStaySignedIn } from "@/lib/stay-signed-in";
@@ -54,6 +55,10 @@ function Index() {
   const [signInWorld, setSignInWorld] = useState<WorldDef | null>(null);
   const [nextEnvironment, setNextEnvironment] = useState<NextEnvironment | null>(null);
   const [environmentError, setEnvironmentError] = useState(false);
+  const [upcoming, setUpcoming] = useState<UpcomingMatchup[]>([]);
+  const [scandals, setScandals] = useState<ScandalSettings>({});
+  const [forecastBusy, setForecastBusy] = useState(false);
+  const forecastRevision = useRef(0);
   useEffect(() => { setSignInWorld(WORLDS[Math.floor(Math.random() * WORLDS.length)] ?? DEFAULT_WORLD); }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { setStay(getStaySignedIn()); }, []);
@@ -80,6 +85,18 @@ function Index() {
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
   const cityRaces = useMemo(() => cityRaceMap(races, office, worldDef), [races, office, worldDef]);
   const nextYear = history?.year ?? worldDef.firstYear;
+  useEffect(() => { setUpcoming([]); setScandals({}); forecastRevision.current++; }, [worldDef.id, history, user?.id, guest]);
+  useEffect(() => {
+    if (!upcoming.length || !nextEnvironment) return;
+    const revision = ++forecastRevision.current;
+    setForecastBusy(true);
+    const timer = setTimeout(() => {
+      forecastElection(worldDef, nextEnvironment, scandals).then((rows) => {
+        if (revision === forecastRevision.current) { setUpcoming(rows); setForecastBusy(false); }
+      }).catch(() => { if (revision === forecastRevision.current) { setForecastBusy(false); toast.error("Couldn't update the election forecast"); } });
+    }, 150);
+    return () => { clearTimeout(timer); forecastRevision.current++; };
+  }, [worldDef.id, nextEnvironment, scandals, upcoming.length]);
   useEffect(() => {
     let live = true;
     setNextEnvironment(null); setEnvironmentError(false);
@@ -91,13 +108,14 @@ function Index() {
   }, [worldDef.id, nextYear, user?.id, guest]);
 
   async function simulate() {
+    if (!upcoming.length) { await prepare(); return; }
     setBusy(`Simulating ${nextYear} (≈20s)…`);
     await new Promise((r) => setTimeout(r, 50));
     try {
       const bytes = await ensureRaw();
       setBusy(`Simulating ${nextYear} (≈20s)…`);
       if (!nextEnvironment) throw new Error("The next environment is not ready yet");
-      const out = await runCycle(worldDef, bytes, nextEnvironment);
+      const out = await runCycle(worldDef, bytes, nextEnvironment, scandals);
       applyRaw(out.history);
       setLog(out.log);
       setBusy("Saving…");
@@ -106,6 +124,19 @@ function Index() {
     } catch (e) {
       console.error(e);
       toast.error("The simulation failed: " + (e instanceof Error ? e.message.split("\n").slice(-2).join(" ") : ""));
+    } finally { setBusy(null); }
+  }
+
+  async function prepare() {
+    if (!nextEnvironment) return;
+    setBusy(`Preparing ${nextYear} matchups…`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    try {
+      const bytes = await ensureRaw();
+      setUpcoming(await prepareElection(worldDef, bytes, nextEnvironment));
+      setScandals({});
+    } catch (e) {
+      toast.error("Couldn't prepare the election: " + (e instanceof Error ? e.message.split("\n").at(-1) : "Try again"));
     } finally { setBusy(null); }
   }
 
@@ -176,7 +207,7 @@ function Index() {
             <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator</h1>
           </div>
           {mode === "standard" && <div className="flex flex-wrap gap-2">
-            <Button onClick={simulate} disabled={!!busy || loading || !nextEnvironment}><Play/>{busy ?? (loading ? "Loading saved world…" : `Simulate ${nextYear}`)}</Button>
+            <Button onClick={simulate} disabled={!!busy || loading || !nextEnvironment || forecastBusy}><Play/>{busy ?? (loading ? "Loading saved world…" : upcoming.length ? `Run ${nextYear} election` : `Preview ${nextYear} matchups`)}</Button>
             <Button variant="outline" size="icon" title="Import JSON" aria-label="Import JSON" onClick={() => fileRef.current?.click()} disabled={!!busy || loading}><Upload/></Button>
             <Button variant="outline" size="icon" title="Export JSON" aria-label="Export JSON" onClick={exportJson} disabled={!!busy || loading}><Download/></Button>
             <AlertDialog>
@@ -209,6 +240,7 @@ function Index() {
           {environmentError && <Button className="mt-2" variant="outline" onClick={() => { setEnvironmentError(false); previewEnvironment(worldDef).then(setNextEnvironment).catch(() => setEnvironmentError(true)); }}>Retry environment</Button>}
           {worldDef.id === "south-carolina" && <p className="mt-3 text-xs text-muted-foreground">President and governors: no term limits.</p>}
         </section>}
+        {mode === "standard" && upcoming.length > 0 && <UpcomingElection rows={upcoming} scandals={scandals} year={nextYear} updating={forecastBusy} disabled={!!busy} onChange={(seatId, party, scandal) => setScandals((current) => ({ ...current, [seatId]: { ...current[seatId], [party]: scandal } }))}/>}
 
         {mode === "sandbox" ? <Sandbox key={worldDef.id} history={history}/> : !history ? (
           <section className="py-20 text-center">

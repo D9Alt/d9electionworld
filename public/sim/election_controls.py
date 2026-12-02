@@ -1,6 +1,61 @@
 """Optional browser controls around the original engines, never replacement election formulas."""
 import math
 import random
+import copy
+
+
+def validate_scandal(value):
+    value = float(value)
+    if not math.isfinite(value) or not 0 <= value <= 100:
+        raise ValueError('Scandal severity must be between 0 and 100')
+    return value
+
+
+def ticket_split_rate(world_id, candidate, opponent, city_lean):
+    if world_id != 'kansas':
+        return 0.0
+    # A better local candidate can draw voters across party lines, independently per office.
+    quality_gap = max(0, candidate.get('quality', 50) - opponent.get('quality', 50)) / 100
+    ideology = candidate.get('ideology', {}).get('overall', 50)
+    local_fit = max(0, 1 - abs(ideology - city_lean) / 100)
+    return min(.12, .02 * local_fit + .10 * quality_gap)
+
+
+def controlled_election(sim, world_id, democrat, republican, environment, incumbent=None,
+                        office='Representative', cities=None, scandals=None):
+    original = sim.create_registered_voters
+    scandals = scandals or {}
+    severity = {party: validate_scandal(scandals.get(party, {}).get('severity', 0)) for party in ('Democrat', 'Republican')}
+    moved = {'Democrat': 0, 'Republican': 0}
+    split = {'Democrat': 0, 'Republican': 0}
+    def voters(city):
+        row = copy.deepcopy(original(city))
+        d, r = row['registered_democrats'], row['registered_republicans']
+        # Count likely crossover among affiliated voters, bounded by the preference bucket.
+        registration = sim.CITY_DATA[sim.CITY_TO_STATE[city]][city]
+        d_pool = min(d, registration.get('registered_democrats', d))
+        r_pool = min(r, registration.get('registered_republicans', r))
+        d_scandal = round(d_pool * .25 * (severity['Democrat']/100)**1.5)
+        r_scandal = round(r_pool * .25 * (severity['Republican']/100)**1.5)
+        lean = getattr(sim, 'CITY_PVI_REFERENCE', {}).get(city, 50)
+        d_split = round(max(0, d_pool-d_scandal) * ticket_split_rate(world_id, republican, democrat, lean))
+        r_split = round(max(0, r_pool-r_scandal) * ticket_split_rate(world_id, democrat, republican, lean))
+        row['registered_democrats'] = d-d_scandal-d_split+r_scandal+r_split
+        row['registered_republicans'] = r-r_scandal-r_split+d_scandal+d_split
+        moved['Democrat'] += d_scandal
+        moved['Republican'] += r_scandal
+        split['Democrat'] += d_split
+        split['Republican'] += r_split
+        return row
+    sim.create_registered_voters = voters
+    try:
+        result = sim.simulate_election(democrat, republican, environment, incumbent=incumbent, office=office, cities=cities)
+        result['scandals'] = copy.deepcopy(scandals)
+        result['scandal_crossovers'] = moved
+        result['ticket_split_crossovers'] = split
+        return result
+    finally:
+        sim.create_registered_voters = original
 
 
 def validate_environment(value):
@@ -43,10 +98,34 @@ class EnvironmentRandom:
         return result
 
 
-def run(sim, action, environment=None, name=None):
+def run(sim, action, environment=None, name=None, world_id='norcal', prepared=None, scandals=None, capture=None):
     """Retain exact engine vote totals in its JSON record; scope overrides to this cycle."""
     original_random = sim.random
     original_record = sim.record_election
+    original_election = sim.simulate_election
+    index = 0
+    latest = None
+    def election(democrat, republican, env, incumbent=None, office='Representative', cities=None):
+        nonlocal index, latest
+        row = prepared[index] if prepared is not None else None
+        if row is not None:
+            if row['office'] != office or row['cities'] != cities:
+                raise ValueError('Upcoming matchups changed; prepare the election again')
+            democrat.update(copy.deepcopy(row['candidates'][0]))
+            republican.update(copy.deepcopy(row['candidates'][1]))
+        pair = [copy.deepcopy(democrat), copy.deepcopy(republican)]
+        state = original_random.getstate()
+        sim.simulate_election = original_election
+        try:
+            result = controlled_election(sim, world_id, democrat, republican, env, incumbent, office, cities,
+                                         (scandals or {}).get(row['seatId'], {}) if row else {})
+        finally:
+            sim.simulate_election = election
+        latest = {'office': office, 'cities': cities, 'candidates': pair, 'incumbent': copy.deepcopy(incumbent),
+                  'rng': state, 'result': copy.deepcopy(result)}
+        index += 1
+        return result
+    sim.simulate_election = election
     if environment is not None:
         strength = validate_environment(environment)
         sim.random = EnvironmentRandom(original_random, sim.ENVIRONMENTS, strength, name or 'Custom environment')
@@ -54,12 +133,16 @@ def run(sim, action, environment=None, name=None):
     def record(office, key, result):
         original_record(office, key, result)
         seat_id = sim.office_seat_id(office, key)
+        if capture is not None and latest is not None:
+            capture.append({**latest, 'seatId': seat_id, 'seat': str(key)})
         for race in sim.history.get('election_history', {}).get(seat_id, []):
             if race.get('year') != sim.current_year:
                 continue
             for field in ('democratic_votes', 'republican_votes'):
                 if field in result:
                     race[field] = result[field]
+            for field in ('scandals', 'scandal_crossovers', 'ticket_split_crossovers'):
+                race[field] = result.get(field, {})
             if all(field in race for field in ('democratic_votes', 'republican_votes')):
                 race['total_votes'] = race['democratic_votes'] + race['republican_votes']
             for candidate in race.get('candidates', []):
@@ -74,3 +157,26 @@ def run(sim, action, environment=None, name=None):
     finally:
         sim.random = original_random
         sim.record_election = original_record
+        sim.simulate_election = original_election
+
+
+def public_matchups(rows):
+    return [{'seatId': row['seatId'], 'seat': row['seat'], 'office': row['office'],
+             'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in row['candidates']],
+             'democratic_percent': row['result']['democratic_percent'],
+             'republican_percent': row['result']['republican_percent'],
+             'total_votes': row['result']['democratic_votes'] + row['result']['republican_votes']} for row in rows]
+
+
+def forecast(sim, world_id, rows, environment, scandals):
+    state = random.getstate()
+    evaluated = []
+    try:
+        for row in rows:
+            random.setstate(row['rng'])
+            d, r = copy.deepcopy(row['candidates'])
+            result = controlled_election(sim, world_id, d, r, environment, copy.deepcopy(row['incumbent']), row['office'], row['cities'], scandals.get(row['seatId'], {}))
+            evaluated.append({**row, 'result': result})
+        return public_matchups(evaluated)
+    finally:
+        random.setstate(state)

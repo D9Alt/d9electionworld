@@ -47,3 +47,10 @@
 - [ ] Show recorded popular votes across election views
 - [ ] Add guest simulation, import/export, and isolated local saves
 - [ ] Test new rules and verify guest election flow on desktop/mobile
+
+## Registration and scandal update
+- [ ] Refine every non-NorCal city registration estimate, keeping affiliation separate from votes
+- [ ] Prepare exact upcoming matchups before running; editable candidate scandals and crossover effects
+- [ ] Add Kansas candidate-specific ticket splitting
+- [ ] Add Gullah, Alaska Native, German and Norwegian regional names
+- [ ] Test Python rules and verify preview → scandal → election → export/reload

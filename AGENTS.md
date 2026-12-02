@@ -21,3 +21,7 @@
 - Alaska's build-alaska.py supplies world-specific configuration to the shared WorldBox generator; all five saved kingdoms use the shared Python election rules, not real-world ranked-choice rules.
 - Florida's build-florida.py supplies world-specific configuration to the shared WorldBox generator; population and geography come from the uploaded save and voting preferences remain explicitly estimated.
 - WorldBox registration generators share scripts/worldbox-assets.py; estimated affiliation and election-preference buckets are separate so dated registration references cannot silently become guaranteed votes.
+- Non-NorCal city affiliations are calibrated by public/sim/registration.py at asset generation and engine configuration; registration and election preference buckets stay separate to preserve honest estimates.
+- Upcoming elections use a disposable Python dry run and a private in-memory RNG/matchup transcript; execution validates input bytes and reuses those matchups so previews never persist elections.
+- Candidate scandals and Kansas ticket splitting live in public/sim/election_controls.py as scoped voter-bucket adapters around the original Python formulas; original engine source and schedules remain unchanged.
+- Regional cultural pools live in public/sim/cultural_names.py and are selected by saved geography before probabilistic fallback; existing people are never renamed.

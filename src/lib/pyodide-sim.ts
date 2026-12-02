@@ -34,18 +34,20 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
     const extras = world.extraFiles ?? [];
-    const [sim, builder, sandbox, cultural, controls, ...extraFiles] = await Promise.all([
+    const [sim, builder, sandbox, cultural, controls, registration, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
       world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
       fetch("/sim/sandbox.py").then((r) => r.text()),
       fetch("/sim/cultural_names.py").then((r) => r.text()),
       fetch("/sim/election_controls.py").then((r) => r.text()),
+      fetch("/sim/registration.py").then((r) => r.text()),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
     py.FS.writeFile(`${DIR}/sandbox.py`, sandbox);
     py.FS.writeFile(`${DIR}/cultural_names.py`, cultural);
     py.FS.writeFile(`${DIR}/election_controls.py`, controls);
+    py.FS.writeFile(`${DIR}/registration.py`, registration);
     if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
     extras.forEach((f, i) => {
       const content = extraFiles[i];
@@ -53,21 +55,50 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     });
     const history = `${DIR}/${world.historyName}`;
     py.runPython(`
-import sys, io, os, contextlib, importlib
+import sys, io, os, contextlib, importlib, random, copy, hashlib
 sys.path.insert(0, "${DIR}")
 import ${world.moduleName}
-import sandbox, cultural_names, election_controls, json
+import sandbox, cultural_names, election_controls, registration, json
 cultural_names.install(${world.moduleName}, "${world.id}")
-def _run_cycle(has_history, environment=None, environment_name=None):
+registration.install(${world.moduleName}, "${world.id}")
+_prepared_rows = None
+_prepared_rng = None
+_prepared_hash = None
+def _configure(path, preview=False):
+    importlib.reload(${world.moduleName})
+    ${world.moduleName}._culture_installed = False
+    cultural_names.install(${world.moduleName}, "${world.id}")
+    registration.install(${world.moduleName}, "${world.id}")
+    ${world.moduleName}.PROPERTY_OPTIONS["skip"] = preview
+    ${world.moduleName}.HISTORY_FILE = path
+def _prepare_cycle(environment, environment_name):
+    global _prepared_rows, _prepared_rng, _prepared_hash
+    _prepared_rng = random.getstate()
+    _prepared_hash = hashlib.sha256(open("${history}", "rb").read()).hexdigest()
+    _preview_path = "${DIR}/upcoming_preview.json"
+    with open(_preview_path, "wb") as f:
+        f.write(open("${history}", "rb").read())
+    _configure(_preview_path, True)
+    rows = []
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            election_controls.run(${world.moduleName}, lambda: ${world.moduleName}.main("ideology-and-elections"), environment, environment_name, "${world.id}", capture=rows)
+        _prepared_rows = rows
+        return json.dumps(election_controls.public_matchups(rows))
+    finally:
+        random.setstate(_prepared_rng)
+        os.remove(_preview_path)
+def _run_cycle(has_history, environment=None, environment_name=None, scandals=None, use_prepared=False):
     if not has_history and os.path.exists("${history}"):
         os.remove("${history}")
-    importlib.reload(${world.moduleName})
-    cultural_names.install(${world.moduleName}, "${world.id}")
-    ${world.moduleName}.PROPERTY_OPTIONS["skip"] = False
-    ${world.moduleName}.HISTORY_FILE = "${history}"
+    if use_prepared:
+        if _prepared_rows is None or hashlib.sha256(open("${history}", "rb").read()).hexdigest() != _prepared_hash:
+            raise ValueError("Saved world changed; prepare the election again")
+        random.setstate(_prepared_rng)
+    _configure("${history}")
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        election_controls.run(${world.moduleName}, lambda: ${world.moduleName}.main("ideology-and-elections"), environment, environment_name)
+        election_controls.run(${world.moduleName}, lambda: ${world.moduleName}.main("ideology-and-elections"), environment, environment_name, "${world.id}", _prepared_rows if use_prepared else None, scandals)
     return buf.getvalue()
 `);
     return py;
@@ -122,20 +153,42 @@ sandbox.rename(${world.moduleName}, _sandbox_source, _name_options["culture"], _
 
 /** Runs one election cycle (elections + property update). Input/output are the raw history bytes exactly as the simulator writes them. */
 export interface NextEnvironment { name: string; strength: number }
+export interface CandidateScandal { severity: number; description: string }
+export type ScandalSettings = Record<string, Record<string, CandidateScandal>>;
+export interface UpcomingMatchup {
+  seatId: string; seat: string; office: RaceView["office"]; candidates: SandboxCandidate[];
+  democratic_percent: number; republican_percent: number; total_votes: number;
+}
+
+export async function prepareElection(world: WorldDef, history: Uint8Array, environment: NextEnvironment): Promise<UpcomingMatchup[]> {
+  const py = await loadSimulator(world);
+  py.FS.writeFile(`${DIR}/${world.historyName}`, history);
+  py.FS.writeFile(`${DIR}/prepare_options.json`, JSON.stringify(environment));
+  return JSON.parse(py.runPython(`_options = json.load(open("${DIR}/prepare_options.json"))
+_prepare_cycle(_options["strength"], _options["name"])`) as string);
+}
+
+export async function forecastElection(world: WorldDef, environment: NextEnvironment, scandals: ScandalSettings): Promise<UpcomingMatchup[]> {
+  const py = await loadSimulator(world);
+  py.FS.writeFile(`${DIR}/forecast_options.json`, JSON.stringify({ environment, scandals }));
+  return JSON.parse(py.runPython(`_forecast = json.load(open("${DIR}/forecast_options.json"))
+json.dumps(election_controls.forecast(${world.moduleName}, "${world.id}", _prepared_rows, _forecast["environment"]["strength"], _forecast["scandals"]))`) as string);
+}
 
 export async function previewEnvironment(world: WorldDef): Promise<NextEnvironment> {
   const py = await loadSimulator(world);
   return JSON.parse(py.runPython(`json.dumps(election_controls.preview_environment(${world.moduleName}))`) as string);
 }
 
-export async function runCycle(world: WorldDef, history: Uint8Array | null, environment?: NextEnvironment): Promise<{ history: Uint8Array; log: string }> {
+export async function runCycle(world: WorldDef, history: Uint8Array | null, environment?: NextEnvironment, scandals?: ScandalSettings): Promise<{ history: Uint8Array; log: string }> {
   const py = await loadSimulator(world);
   const path = `${DIR}/${world.historyName}`;
   if (history) py.FS.writeFile(path, history);
   py.FS.writeFile(`${DIR}/next_environment.json`, JSON.stringify(environment ?? null));
+  py.FS.writeFile(`${DIR}/scandals.json`, JSON.stringify(scandals ?? {}));
   const log = py.runPython(`
 _next_environment = json.load(open("${DIR}/next_environment.json"))
-_run_cycle(${history ? "True" : "False"}, _next_environment["strength"] if _next_environment else None, _next_environment["name"] if _next_environment else None)
+_run_cycle(${history ? "True" : "False"}, _next_environment["strength"] if _next_environment else None, _next_environment["name"] if _next_environment else None, json.load(open("${DIR}/scandals.json")), ${scandals ? "True" : "False"})
 `) as string;
   return { history: py.FS.readFile(path), log };
 }

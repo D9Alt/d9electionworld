@@ -2,6 +2,38 @@
 import random
 
 POOLS = {
+    'Gullah': (
+        ['Isaiah', 'Elijah', 'Joseph', 'Samuel', 'Benjamin', 'Abraham', 'Moses', 'James'],
+        ['Sarah', 'Ruth', 'Esther', 'Mary', 'Rebecca', 'Hannah', 'Anna', 'Grace'],
+        ['Smalls', 'Green', 'Brown', 'Singleton', 'Heyward', 'Gadsden', 'Pinckney', 'Jenkins', 'Middleton', 'Frasier']),
+    'German': (
+        ['Johann', 'Heinrich', 'Friedrich', 'Karl', 'Wilhelm', 'Otto', 'Lukas', 'Matthias'],
+        ['Anna', 'Frieda', 'Greta', 'Klara', 'Helene', 'Johanna', 'Lena', 'Elisabeth'],
+        ['Schmidt', 'Müller', 'Schneider', 'Fischer', 'Weber', 'Wagner', 'Becker', 'Hoffmann', 'Klein', 'Bauer']),
+    'Norwegian': (
+        ['Lars', 'Erik', 'Ole', 'Anders', 'Nils', 'Bjørn', 'Sven', 'Magnus'],
+        ['Ingrid', 'Astrid', 'Sigrid', 'Kari', 'Solveig', 'Liv', 'Anne', 'Hilde'],
+        ['Hansen', 'Johansen', 'Olsen', 'Larsen', 'Andersen', 'Nilsen', 'Berg', 'Haugen', 'Dahl', 'Solberg']),
+    'Iñupiat': (
+        ['John', 'William', 'Noah', 'Samuel', 'David', 'George'],
+        ['Mary', 'Anna', 'Alice', 'Lucy', 'Martha', 'Sarah'],
+        ['Nageak', 'Nukapigak', 'Itta', 'Ahmaogak', 'Aqpik', 'Harcharek', 'Anungazuk', 'Eningowuk']),
+    'Yup’ik': (
+        ['Peter', 'Andrew', 'Paul', 'Joseph', 'James', 'Michael'],
+        ['Elizabeth', 'Agnes', 'Mary', 'Anna', 'Martha', 'Lucy'],
+        ['John', 'Charlie', 'Wassilie', 'Chikoyak', 'Angaiak', 'Bunyan', 'Alstrom', 'Nicholai']),
+    'Alutiiq': (
+        ['Nicholas', 'Peter', 'Alex', 'Andrew', 'John', 'Sergei'],
+        ['Anna', 'Maria', 'Olga', 'Nina', 'Elizabeth', 'Mary'],
+        ['Panamaroff', 'Chya', 'Hansen', 'Naumoff', 'Haakanson', 'Mishak', 'Katelnikoff', 'Peterson']),
+    'Tlingit': (
+        ['Walter', 'William', 'David', 'Louis', 'Richard', 'Paul'],
+        ['Elizabeth', 'Nora', 'Mary', 'Alice', 'Anna', 'Florence'],
+        ['Peratrovich', 'Paul', 'Hope', 'Isaacs', 'Marks', 'Dauenhauer', 'Williams', 'James']),
+    'Dena Athabascan': (
+        ['David', 'Peter', 'John', 'Walter', 'James', 'William'],
+        ['Katie', 'Mary', 'Anna', 'Sarah', 'Lucy', 'Ruth'],
+        ['Demientieff', 'Wright', 'Charlie', 'Peter', 'Alexander', 'Brower', 'Albert', 'Frank']),
     'Acadian': (
         ['Jean', 'Étienne', 'Louis', 'Pierre', 'Luc', 'André', 'René', 'Antoine', 'Marcel', 'François'],
         ['Marie', 'Élise', 'Anne', 'Claire', 'Cécile', 'Jeanne', 'Lucie', 'Marguerite', 'Thérèse', 'Amélie'],
@@ -18,6 +50,27 @@ POOLS = {
 ACADIAN_CITIES = {'Lafayette', 'New Iberia', 'Opelousas', 'Ville Platte', 'Lake Charles', 'Sulphur'}
 
 def infer_culture(sim, world_id, city):
+    import unicodedata
+    state = sim.CITY_TO_STATE.get(city, '')
+    normalized = unicodedata.normalize('NFKD', state).encode('ascii', 'ignore').decode().lower()
+    if world_id == 'south-carolina' and normalized == 'gullah':
+        return 'Gullah'
+    if world_id == 'north-dakota':
+        if normalized in {'badlands', 'ostprarie', 'westprarie', 'ostprairie', 'westprairie'}:
+            return 'German'
+        if normalized == 'red river valley':
+            return 'Norwegian'
+    if world_id == 'alaska':
+        if city in {'Utqiagvik', 'Noatak', 'Kobuk', 'Cape Espenberg', 'Candle', 'York', 'Nome', 'Prudhoe Bay'}:
+            return 'Iñupiat'
+        if city in {'Bethel', 'Dillingham', 'St. Michael', 'Gambell'}:
+            return 'Yup’ik'
+        if city in {'Kodiak', 'Port Heiden', 'Cold Bay'}:
+            return 'Alutiiq'
+        if city in {'Juneau', 'Sitka', 'Ketchikan'}:
+            return 'Tlingit'
+        if city in {'Fort Yukon', 'Tanana', 'Galena', 'Bettles', 'Tok', 'Lake Minchumina', 'Lime Village'}:
+            return 'Dena Athabascan'
     weights = getattr(sim, 'CITY_CULTURE_WEIGHTS', {}).get(city)
     if weights:
         labels = list(weights)
