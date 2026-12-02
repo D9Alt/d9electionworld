@@ -1,5 +1,11 @@
 # Roadmap
 
+## Multi-year local voting baselines
+- [x] Verify NorCal baselines and every NorCal data asset remain byte-identical
+- [x] Compile verified 2022/2024 returns at local and fallback geographies; include available Wyoming 2026
+- [x] Average election years equally with per-city provenance and missing-year disclosure
+- [x] Update baseline display, preserve NorCal and election rules, test and verify
+
 - [ ] Add Colorado geography, population, registration, elections and sandbox support from map-6.wbox
 - [ ] Extend sandbox environment controls and validation to -30 through +30
 - [ ] Default sandbox races to current incumbents and qualities, with random challengers

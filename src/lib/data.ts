@@ -130,8 +130,10 @@ export interface PoliticalData {
 }
 
 export interface VotingReference {
-  scope: "county" | "statewide fallback"; geography: string; real_state: string;
+  scope: "county" | "statewide fallback" | "municipality" | "named precinct proxy" | "mixed local / fallback"; geography: string; real_state: string;
   year: number; republican_share: number; source_url: string; note: string;
+  years?: number[]; missing_years?: number[];
+  observations?: { year: number; scope: string; geography: string; republican_share: number; source_url: string; local_weight: number }[];
 }
 export interface CityStats {
   city: string;

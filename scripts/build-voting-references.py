@@ -1,8 +1,8 @@
-"""Reproduce city voting proxies from downloaded 2024 returns and city geography CSVs.
+"""Build multi-year city voting baselines from committed sourced observations.
 
-Usage: python scripts/build-voting-references.py election-results.csv us-cities.csv
-The sources are research compilations, not official city returns. Alaska uses
-an explicitly labeled statewide fallback because house districts are not counties.
+Usage: python scripts/build-voting-references.py [observations.json.gz]
+Compile observations first with scripts/voting-baselines.py when updating sources.
+Equal weight per available year, not turnout; never fabricate missing years.
 """
 import collections
 import csv
@@ -40,45 +40,28 @@ def normalized(value):
     return unicodedata.normalize('NFKD', value).encode('ascii', 'ignore').decode().casefold().strip()
 
 
-def build(results_path, cities_path):
-    results = list(csv.DictReader(open(results_path)))
-    geography = list(csv.DictReader(open(cities_path)))
-    counties = {}
-    totals = collections.defaultdict(lambda: [0, 0])
-    for row in results:
-        d, r = int(row['votes_dem']), int(row['votes_gop'])
-        totals[row['state_name']][0] += d
-        totals[row['state_name']][1] += r
-        county = row['county_name'].removesuffix(' County').removesuffix(' Parish')
-        counties[(row['state_name'], normalized(county))] = (d, r, row['county_name'])
-    places = collections.defaultdict(set)
-    for row in geography:
-        places[(row['STATE_NAME'], normalized(row['CITY']))].add(row['COUNTY'])
+def baseline(row):
+    observations = row['observations']
+    if not observations:
+        raise ValueError('A baseline requires sourced observations')
+    years = sorted({r['year'] for r in observations})
+    if len(years) != len(observations):
+        raise ValueError('Each election year must occur exactly once')
+    scopes = {r['scope'] for r in observations}
+    return {**row, 'version': 2, 'years': years, 'year': max(years),
+            'scope': next(iter(scopes)) if len(scopes) == 1 else 'mixed local / fallback',
+            'geography': ' / '.join(dict.fromkeys(r['geography'] for r in observations)),
+            'republican_share': round(sum(r['republican_share'] for r in observations)/len(observations), 4),
+            'missing_years': [y for y in (2022, 2024, 2026) if y not in years],
+            'source_url': 'https://github.com/MEDSL',
+            'note': 'Equal-weight average of available election years; contested Senate/governor races (or House where needed) averaged within midterm years, presidential results in 2024. Municipality totals preferred; named precinct proxies blend 75% local and 25% county/state because coverage is not a verified city boundary. Suppressed vote counts and conflicting precinct/races are excluded, so coverage can be incomplete. Missing 2026 returns are not estimated. Two-party preference, not registration or a future result.'}
+
+
+def build(observations_path):
+    observations = json.loads(gzip.decompress(pathlib.Path(observations_path).read_bytes()))
     references = {}
     for world_id, (state, module) in WORLDS.items():
-        seed_cities = json.loads(gzip.decompress((ROOT/f'public/data/{world_id}/cities.json.gz').read_bytes()))
-        references[world_id] = {}
-        for city in seed_cities:
-            match = ALIASES.get(world_id, {}).get(city, city)
-            county = COUNTIES.get(world_id, {}).get(city)
-            options = places.get((state, normalized(match)), set())
-            if county is None and len(options) == 1:
-                county = next(iter(options))
-            result = counties.get((state, normalized(county or '')))
-            if result and state != 'Alaska':
-                d, r, area = result
-                scope = 'county'
-                note = '2024 county two-party presidential share used as a city proxy; not city returns, registration, or a future-election prediction.'
-            else:
-                d, r = totals[state]
-                area, scope = state, 'statewide fallback'
-                note = 'No unambiguous county match: 2024 statewide two-party presidential share is a coarse fallback, not local results.'
-                if state == 'Alaska':
-                    note = 'Alaska returns are by House district, not county; statewide results are a coarse fallback, not local results.'
-            references[world_id][city] = {'scope': scope, 'geography': area, 'real_state': state,
-                 'year': 2024, 'democratic_votes': d, 'republican_votes': r,
-                 'republican_share': round(100*r/(d+r), 4), 'source_url': RESULTS_URL,
-                 'geography_source_url': GEO_URL, 'match_name': match, 'note': note}
+        references[world_id] = {city: baseline(row) for city, row in observations[world_id].items()}
     (ROOT/'public/data/voting-references.json').write_text(json.dumps(references, separators=(',', ':')))
     adapter = '''"""Generated voting proxies; regenerate with scripts/build-voting-references.py."""
 REFERENCES = ''' + repr(references) + '''
@@ -124,4 +107,4 @@ def install(sim, world_id):
 
 
 if __name__ == '__main__':
-    build(sys.argv[1], sys.argv[2])
+    build(sys.argv[1] if len(sys.argv) > 1 else ROOT/'scripts/data/voting-observations.json.gz')
