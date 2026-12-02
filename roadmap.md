@@ -1,5 +1,15 @@
 # Roadmap
 
+## Names, Wyoming, and election customization
+- [ ] Clean numeric name suffixes and spacing without renaming existing saved people
+- [ ] Add person race/culture details — clarify race categories before assigning them
+- [ ] Make Wyoming’s map rectangular while preserving city identities and population
+- [ ] Refine fair, transparent registration estimates outside NorCal
+- [ ] Add customizable candidate fundraising before elections
+- [ ] Show tossup, tilt, lean, likely, and solid predictions
+- [ ] Show undecided voters in simulated polling
+- [ ] Test new election controls and verify the full polling/election flow
+
 ## Multi-year local voting baselines
 - [x] Verify NorCal baselines and every NorCal data asset remain byte-identical
 - [x] Compile verified 2022/2024 returns at local and fallback geographies; include available Wyoming 2026
