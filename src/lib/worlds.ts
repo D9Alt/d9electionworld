@@ -10,6 +10,9 @@ import { CITY_PATHS as FL_PATHS, STATES as FL_STATES } from "./florida-geo";
 import { CITY_PATHS as AZ_PATHS, STATES as AZ_STATES } from "./arizona-geo";
 import { CITY_PATHS as CC_PATHS, STATES as CC_STATES } from "./central-california-geo";
 import { CITY_PATHS as CO_PATHS, STATES as CO_STATES } from "./colorado-geo";
+import { CITY_PATHS as ND_PATHS, STATES as ND_STATES } from "./north-dakota-geo";
+import { CITY_PATHS as KS_PATHS, STATES as KS_STATES } from "./kansas-geo";
+import { CITY_PATHS as SC_PATHS, STATES as SC_STATES } from "./south-carolina-geo";
 
 export interface WorldDef {
   id: string;
@@ -156,6 +159,24 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     simFile: "/sim/Colorado_Simulator.py", moduleName: "colorado_sim",
     historyName: "Colorado.json", dataBase: "/data/colorado", viewBox: "0 0 80 56",
     paths: CO_PATHS, states: CO_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "north-dakota", name: "Republic of North Dakota", shortName: "North Dakota",
+    simFile: "/sim/NorthDakota_Simulator.py", moduleName: "north_dakota_sim",
+    historyName: "NorthDakota.json", dataBase: "/data/north-dakota", viewBox: "0 0 87 56",
+    paths: ND_PATHS, states: ND_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "kansas", name: "Republic of Kansas", shortName: "Kansas",
+    simFile: "/sim/Kansas_Simulator.py", moduleName: "kansas_sim",
+    historyName: "Kansas.json", dataBase: "/data/kansas", viewBox: "0 0 88 48",
+    paths: KS_PATHS, states: KS_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "south-carolina", name: "Republic of South Carolina", shortName: "South Carolina",
+    simFile: "/sim/SouthCarolina_Simulator.py", moduleName: "south_carolina_sim",
+    historyName: "SouthCarolina.json", dataBase: "/data/south-carolina", viewBox: "0 0 64 64",
+    paths: SC_PATHS, states: SC_STATES, pviParty: "Republican", firstYear: 2026,
   },
 ];
 

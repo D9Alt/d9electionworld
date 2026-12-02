@@ -1,7 +1,7 @@
 import { RegionMap } from "@/components/RegionMap";
 import { Fragment, useRef, useState } from "react";
 import { RecordFields } from "@/components/RecordFields";
-import { RATING_VAR, type RaceView } from "@/lib/elections";
+import { RATING_VAR, candidateVotes, popularVoteTotal, voteCountLabel, type RaceView } from "@/lib/elections";
 import type { WorldDef } from "@/lib/worlds";
 
 const LEGEND = ["Solid Blue", "Likely Blue", "Lean Blue", "Very Close Blue", "Very Close Red", "Lean Red", "Likely Red", "Solid Red"];
@@ -66,25 +66,27 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
                     {hoverRace.election_type && hoverRace.election_type !== "Regular" ? ` · ${hoverRace.election_type}` : ""}
                   </p>
                   <div className="mt-2 space-y-1">
-                    {[...hoverRace.candidates].filter(Boolean).sort((a, b) => (b!.percent ?? 0) - (a!.percent ?? 0)).map((c, i) => (
-                      <div key={`${c!.name}:${i}`}>
+                    {[...hoverRace.candidates].filter((c) => c !== null).sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0)).map((c, i) => (
+                      <div key={`${c.name}:${i}`}>
                         <div className="flex justify-between gap-2 font-mono text-xs">
                           <span className="truncate">
-                            {c!.name === hoverRace.winner ? "✓ " : ""}{c!.name}{" "}
-                            <span className={c!.party === "Democrat" ? "text-dem" : c!.party === "Republican" ? "text-rep" : "text-muted-foreground"}>({c!.party?.[0] ?? "?"})</span>
+                            {c.name === hoverRace.winner ? "✓ " : ""}{c.name}{" "}
+                            <span className={c.party === "Democrat" ? "text-dem" : c.party === "Republican" ? "text-rep" : "text-muted-foreground"}>({c.party?.[0] ?? "?"})</span>
                           </span>
-                          <span>{c!.percent?.toFixed(1) ?? "—"}%</span>
+                          <span>{c.percent?.toFixed(1) ?? "—"}%</span>
                         </div>
                         <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-muted">
                           <div
-                            className={`h-full rounded-full ${c!.party === "Democrat" ? "bg-dem" : c!.party === "Republican" ? "bg-rep" : "bg-muted-foreground"}`}
-                            style={{ width: `${Math.min(100, c!.percent ?? 0)}%` }}
+                            className={`h-full rounded-full ${c.party === "Democrat" ? "bg-dem" : c.party === "Republican" ? "bg-rep" : "bg-muted-foreground"}`}
+                            style={{ width: `${Math.min(100, c.percent ?? 0)}%` }}
                           />
                         </div>
+                        <p className="text-xs text-muted-foreground">{voteCountLabel(candidateVotes(hoverRace, c))}</p>
                       </div>
                     ))}
                   </div>
                   <p className="mt-2 border-t pt-1 font-mono text-[10px] text-muted-foreground">
+                    Popular vote: {voteCountLabel(popularVoteTotal(hoverRace))}<br/>
                     Margin {hoverRace.winner_party?.[0] ?? "T"}+{hoverRace.margin.toFixed(1)} · {hoverRace.incumbent_status}
                   </p>
                 </>
@@ -110,9 +112,10 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
               {sel.candidates.map((c, i) => c ? (
                 <div key={`${c.name}:${i}`} className="flex justify-between gap-2 font-mono text-xs">
                   <a className="hover:underline" href={`/lookup?person=${encodeURIComponent(c.name)}`}>{c.name === sel.winner ? "✓ " : ""}{c.name} ({c.party?.[0]}) · {c.city}</a>
-                  <span>{c.percent?.toFixed(1)}%</span>
+                  <span className="shrink-0 text-right">{c.percent?.toFixed(1)}%<span className="block text-muted-foreground">{voteCountLabel(candidateVotes(sel, c))}</span></span>
                 </div>
               ) : null)}
+              <p className="pt-2 text-xs text-muted-foreground">Popular vote: {voteCountLabel(popularVoteTotal(sel))}</p>
             </div>
           </div>
         )}
@@ -133,8 +136,8 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
                   {r.election_type && r.election_type !== "Regular" && <span className="ml-1 font-mono text-[10px] text-muted-foreground">{r.election_type}</span>}
                 </td>
                 <td className="p-2">{r.winner ?? "—"} <span className={r.winner_party === "Democrat" ? "text-dem" : "text-rep"}>({r.winner_party?.[0]})</span></td>
-                <td className="p-2 text-right font-mono">{r.margin.toFixed(1)}%</td>
-              </tr><tr><td colSpan={3} className="px-2 pb-2"><details><summary className="cursor-pointer text-xs text-muted-foreground">Candidates & full race record</summary><div className="py-2">{r.candidates.map((candidate, index) => candidate ? <a key={index} className="mb-1 block text-sm hover:underline" href={`/lookup?person=${encodeURIComponent(candidate.name)}`}>{candidate.name} · {candidate.party} · {candidate.percent?.toFixed(2) ?? "—"}%</a> : null)}<RecordFields value={r} /></div></details></td></tr></Fragment>
+                <td className="p-2 text-right font-mono">{r.margin.toFixed(1)}%<span className="mt-1 block text-[10px] text-muted-foreground">Popular vote: {voteCountLabel(popularVoteTotal(r))}</span></td>
+              </tr><tr><td colSpan={3} className="px-2 pb-2"><details><summary className="cursor-pointer text-xs text-muted-foreground">Candidates & full race record</summary><div className="py-2">{r.candidates.map((candidate, index) => candidate ? <a key={index} className="mb-1 block text-sm hover:underline" href={`/lookup?person=${encodeURIComponent(candidate.name)}`}>{candidate.name} · {candidate.party} · {candidate.percent?.toFixed(2) ?? "—"}% · {voteCountLabel(candidateVotes(r, candidate))}</a> : null)}<RecordFields value={r} /></div></details></td></tr></Fragment>
             ))}
             {!races.length && <tr><td colSpan={3} className="p-4 text-center text-muted-foreground">No {office.toLowerCase()} races in {year}.</td></tr>}
           </tbody>

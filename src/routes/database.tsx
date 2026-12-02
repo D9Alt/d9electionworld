@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadCities, type CityStats, type Officeholder } from "@/lib/data";
-import { OFFICES, rating, RATING_VAR, type Office, type RaceRecord } from "@/lib/elections";
+import { OFFICES, rating, RATING_VAR, popularVoteTotal, candidateVotes, voteCountLabel, type Office, type RaceRecord } from "@/lib/elections";
 import { useRecords } from "@/lib/use-records";
 import { useWorld } from "@/lib/world";
 
@@ -66,9 +66,13 @@ function DatabasePage() {
   }, [world, seedCities, worldDef]);
 
   const officeholders = useMemo<Officeholder[]>(() => {
-    const all = world?.all_officeholders ?? political?.all_officeholders ?? [];
+    const all: Officeholder[] = records ? Object.values(records).flatMap((record) => record.tenures.map((tenure) => ({
+      ...tenure, office: tenure.seatId.split(" | ")[0] ?? "", seat: tenure.seatId.split(" | ").slice(1).join(" | "),
+      seat_id: tenure.seatId,
+      ...(record.person.home_city ? { home_city: record.person.home_city } : {}),
+    }))) : [];
     return [...all].sort((a, b) => b.start_year - a.start_year || a.seat.localeCompare(b.seat));
-  }, [world, political]);
+  }, [records]);
 
   const allRaces = useMemo(() => {
     const hist = world?.election_history ?? elections?.election_history ?? {};
@@ -151,7 +155,7 @@ function DatabasePage() {
             {tab === "officeholders" && (
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left font-mono text-xs uppercase">
-                  <tr><th className="p-2">Name</th><th className="p-2">Office</th><th className="p-2">Seat</th><th className="p-2">Party</th><th className="p-2 text-right">Term</th><th className="p-2">Home</th></tr>
+                  <tr><th className="p-2">Name</th><th className="p-2">Office</th><th className="p-2">Seat</th><th className="p-2">Party</th><th className="p-2 text-right">Tenure</th><th className="p-2">Home</th></tr>
                 </thead>
                 <tbody>
                   {filteredOfficeholders.slice(page * PAGE, (page + 1) * PAGE).map((o, i) => (
@@ -189,8 +193,9 @@ function DatabasePage() {
                       </td>
                       <td className="p-2 text-right font-mono">{r.margin.toFixed(1)}%</td>
                       <td className="p-2 text-right font-mono text-xs text-muted-foreground">
-                        {[...r.candidates].filter(Boolean).sort((a, b) => (b!.percent ?? 0) - (a!.percent ?? 0))
-                          .map((c) => `${c!.name.split(" ").pop()} ${c!.percent?.toFixed(1) ?? "—"}%`).join(" · ")}
+                        {[...r.candidates].filter((c) => c !== null).sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0))
+                          .map((c) => `${c.name.split(" ").pop()} ${c.percent?.toFixed(1) ?? "—"}% · ${voteCountLabel(candidateVotes(r, c))}`).join(" · ")}
+                        <span className="mt-1 block">Popular vote: {voteCountLabel(popularVoteTotal(r))}</span>
                       </td>
                     </tr>
                   ))}

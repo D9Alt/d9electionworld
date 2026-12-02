@@ -14,7 +14,8 @@ import {
   OFFICES, cityRaceMap, electionYears, isValidHistory, racesFor,
   type History, type Office,
 } from "@/lib/elections";
-import { runCycle, loadSimulator } from "@/lib/pyodide-sim";
+import { runCycle, previewEnvironment, type NextEnvironment } from "@/lib/pyodide-sim";
+import { Slider } from "@/components/ui/slider";
 import { loadElections, loadPolitical, slimHistory } from "@/lib/data";
 import { getStaySignedIn } from "@/lib/stay-signed-in";
 import { useWorld } from "@/lib/world";
@@ -28,10 +29,10 @@ import { Download, Upload, Trash2, Play, Vote, SlidersHorizontal } from "lucide-
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Election World — Ten Worlds & Live Sandbox" },
-      { name: "description", content: "Simulate elections across ten worlds, including Colorado, Arizona and Central California, or explore live sandbox elections with editable candidates and environments." },
-      { property: "og:title", content: "Election World — Ten Worlds & Live Sandbox" },
-      { property: "og:description", content: "Detailed election maps, political archives and a live customizable election sandbox across ten worlds." },
+      { title: "Election World — Thirteen Worlds & Live Sandbox" },
+      { name: "description", content: "Simulate elections in thirteen worlds, including North Dakota, Kansas and South Carolina, with editable environments, popular votes and guest access." },
+      { property: "og:title", content: "Election World — Thirteen Worlds & Live Sandbox" },
+      { property: "og:description", content: "Election maps, uninterrupted political tenures and customizable elections across thirteen worlds, with account-free guest play." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { user, authReady, world, loading, hasSave, applyRaw, ensureRaw, persist, worldDef } = useWorld();
+  const { user, guest, startGuest, authReady, world, loading, hasSave, applyRaw, ensureRaw, persist, worldDef } = useWorld();
   const [seedHistory, setSeedHistory] = useState<History | null>(null);
   const history = world ?? seedHistory;
   const [busy, setBusy] = useState<string | null>(null);
@@ -51,6 +52,8 @@ function Index() {
   const [stay, setStay] = useState(true);
   const [mode, setMode] = useState<"standard" | "sandbox">("standard");
   const [signInWorld, setSignInWorld] = useState<WorldDef | null>(null);
+  const [nextEnvironment, setNextEnvironment] = useState<NextEnvironment | null>(null);
+  const [environmentError, setEnvironmentError] = useState(false);
   useEffect(() => { setSignInWorld(WORLDS[Math.floor(Math.random() * WORLDS.length)] ?? DEFAULT_WORLD); }, []);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { setStay(getStaySignedIn()); }, []);
@@ -70,7 +73,6 @@ function Index() {
     }).catch(() => live && toast.error("Couldn't load the election records"));
     return () => { live = false; };
   }, [worldDef.id]);
-  useEffect(() => { if (user) loadSimulator(worldDef).catch(() => {}); }, [user?.id, worldDef.id]);
 
   const years = useMemo(() => electionYears(history), [history]);
   useEffect(() => { setYear(years.at(-1) ?? null); }, [years]);
@@ -78,6 +80,15 @@ function Index() {
   const races = useMemo(() => (year ? racesFor(history, year, office) : []), [history, year, office]);
   const cityRaces = useMemo(() => cityRaceMap(races, office, worldDef), [races, office, worldDef]);
   const nextYear = history?.year ?? worldDef.firstYear;
+  useEffect(() => {
+    let live = true;
+    setNextEnvironment(null); setEnvironmentError(false);
+    if (!user && !guest) return;
+    previewEnvironment(worldDef).then((environment) => {
+      if (live) setNextEnvironment(environment);
+    }).catch(() => { if (live) setEnvironmentError(true); });
+    return () => { live = false; };
+  }, [worldDef.id, nextYear, user?.id, guest]);
 
   async function simulate() {
     setBusy(`Simulating ${nextYear} (≈20s)…`);
@@ -85,7 +96,8 @@ function Index() {
     try {
       const bytes = await ensureRaw();
       setBusy(`Simulating ${nextYear} (≈20s)…`);
-      const out = await runCycle(worldDef, bytes);
+      if (!nextEnvironment) throw new Error("The next environment is not ready yet");
+      const out = await runCycle(worldDef, bytes, nextEnvironment);
       applyRaw(out.history);
       setLog(out.log);
       setBusy("Saving…");
@@ -136,17 +148,19 @@ function Index() {
 
   if (!authReady) return <div className="min-h-screen bg-background" />;
 
-  if (!user) {
+  if (!user && !guest) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-background px-6 text-center">
         <div className="flex h-64 w-full max-w-sm items-center justify-center overflow-hidden animate-in fade-in duration-500">{signInWorld && <div className="w-56"><RegionMap world={signInWorld} cityRaces={{}} selected={null} onSelect={() => {}} /></div>}</div>
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <p className="eyebrow">Ten worlds · endless elections</p>
+          <p className="eyebrow">Thirteen worlds · endless elections</p>
           <h1 className="mt-2 font-display text-5xl font-extrabold">Election World</h1>
           <p className="mx-auto mt-3 max-w-md text-muted-foreground">Your worlds. Their political future.</p>
         </div>
         <div className="w-full max-w-sm animate-in fade-in slide-in-from-bottom-2 duration-500">
           <AuthPanel stay={stay} onStayChange={setStay} />
+          <Button variant="outline" className="mt-4 w-full" onClick={startGuest}>Continue as guest</Button>
+          <p className="mt-2 text-xs text-muted-foreground">Guest saves stay on this device.</p>
         </div>
       </main>
     );
@@ -162,7 +176,7 @@ function Index() {
             <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator</h1>
           </div>
           {mode === "standard" && <div className="flex flex-wrap gap-2">
-            <Button onClick={simulate} disabled={!!busy || loading}><Play/>{busy ?? (loading ? "Loading saved world…" : `Simulate ${nextYear}`)}</Button>
+            <Button onClick={simulate} disabled={!!busy || loading || !nextEnvironment}><Play/>{busy ?? (loading ? "Loading saved world…" : `Simulate ${nextYear}`)}</Button>
             <Button variant="outline" size="icon" title="Import JSON" aria-label="Import JSON" onClick={() => fileRef.current?.click()} disabled={!!busy || loading}><Upload/></Button>
             <Button variant="outline" size="icon" title="Export JSON" aria-label="Export JSON" onClick={exportJson} disabled={!!busy || loading}><Download/></Button>
             <AlertDialog>
@@ -184,6 +198,17 @@ function Index() {
         </header>
         <div className="masthead-rule" />
         <div className="mt-4 inline-flex gap-1 rounded-md bg-muted p-1"><Button variant={mode === "standard" ? "default" : "ghost"} disabled={!!busy} onClick={() => setMode("standard")}><Vote/>Standard</Button><Button variant={mode === "sandbox" ? "default" : "ghost"} disabled={!!busy} onClick={() => setMode("sandbox")}><SlidersHorizontal/>Sandbox</Button></div>
+
+        {mode === "standard" && <section className="mt-5 border-y py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-sm font-semibold">Next environment · {nextYear}</label>
+            <output className="font-mono text-sm">{nextEnvironment ? `${nextEnvironment.name} · ${nextEnvironment.strength > 0 ? "+" : ""}${nextEnvironment.strength.toFixed(2)}` : environmentError ? "Environment unavailable" : "Preparing environment…"}</output>
+          </div>
+          <Slider className="my-4" aria-label="Next election environment" min={-30} max={30} step={.5} disabled={!!busy || loading || !nextEnvironment} value={[nextEnvironment?.strength ?? 0]} onValueChange={(values) => { const strength = values[0]; if (strength !== undefined) setNextEnvironment({ name: "Custom environment", strength }); }}/>
+          <div className="flex justify-between font-mono text-xs"><span className="text-rep">R +30</span><span className="text-muted-foreground">Neutral</span><span className="text-dem">D +30</span></div>
+          {environmentError && <Button className="mt-2" variant="outline" onClick={() => { setEnvironmentError(false); previewEnvironment(worldDef).then(setNextEnvironment).catch(() => setEnvironmentError(true)); }}>Retry environment</Button>}
+          {worldDef.id === "south-carolina" && <p className="mt-3 text-xs text-muted-foreground">President and governors: no term limits.</p>}
+        </section>}
 
         {mode === "sandbox" ? <Sandbox key={worldDef.id} history={history}/> : !history ? (
           <section className="py-20 text-center">

@@ -6,6 +6,7 @@ import { loadSeedBytes, type ElectionsData, type Person, type PoliticalData, typ
 import { applyStaySignedIn } from "./stay-signed-in";
 import { DEFAULT_WORLD, worldById, type WorldDef } from "./worlds";
 import { toast } from "sonner";
+import { readGuestSave, writeGuestSave } from "./guest-save";
 
 export interface World extends ElectionsData, PoliticalData {
   politicians: Record<string, Person>;
@@ -13,6 +14,7 @@ export interface World extends ElectionsData, PoliticalData {
 }
 interface WorldContextValue {
   user: User | null; authReady: boolean; loading: boolean; world: World | null; hasSave: boolean;
+  guest: boolean; startGuest: () => void; exitGuest: () => void;
   worldDef: WorldDef; worldId: string; setWorldId: (id: string) => void;
   applyRaw: (bytes: Uint8Array | null) => void;
   ensureRaw: () => Promise<Uint8Array>;
@@ -24,6 +26,10 @@ const WORLD_KEY = "norcal-app:world";
 
 export function WorldProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [guest, setGuest] = useState(false);
+  useEffect(() => { setGuest(sessionStorage.getItem("election-world:guest") === "true"); }, []);
+  function startGuest() { sessionStorage.setItem("election-world:guest", "true"); setGuest(true); }
+  function exitGuest() { sessionStorage.removeItem("election-world:guest"); setGuest(false); }
   const [authReady, setAuthReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [world, setWorld] = useState<World | null>(null);
@@ -53,10 +59,16 @@ export function WorldProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const id = ++generation.current;
     applyRaw(null); setHasSave(false);
-    if (!userId) { setLoading(false); return; }
+    if (!userId && !guest) { setLoading(false); return; }
     setLoading(true);
     (async () => {
       try {
+        if (!userId) {
+          const saved = await readGuestSave(worldDef.id);
+          const bytes = saved ? await gunzip(saved) : null;
+          if (generation.current === id) { applyRaw(bytes); setHasSave(bytes !== null); }
+          return;
+        }
         const { data, error } = await supabase.storage.from("simulations").download(`${userId}/${worldDef.historyName}.gz`);
         if (data) {
           const bytes = await gunzip(data);
@@ -73,7 +85,7 @@ export function WorldProvider({ children }: { children: ReactNode }) {
       finally { if (generation.current === id) setLoading(false); }
     })();
     return () => { generation.current++; };
-  }, [userId, worldDef.id]);
+  }, [userId, guest, worldDef.id]);
   async function ensureRaw() {
     if (raw.current) return raw.current;
     const bytes = await loadSeedBytes(worldDef);
@@ -81,7 +93,12 @@ export function WorldProvider({ children }: { children: ReactNode }) {
     return bytes;
   }
   async function persist(bytes: Uint8Array | null) {
-    if (!userId) throw new Error("Sign in to save your world");
+    if (!userId) {
+      if (!guest) throw new Error("Choose guest mode or sign in to save your world");
+      await writeGuestSave(worldDef.id, bytes ? await gzip(bytes) : null);
+      setHasSave(bytes !== null);
+      return;
+    }
     const bucket = supabase.storage.from("simulations");
     const path = `${userId}/${worldDef.historyName}.gz`;
     const { error } = bytes ? await bucket.upload(path, await gzip(bytes), { upsert: true, contentType: "application/gzip" }) : await bucket.remove([path]);
@@ -92,7 +109,7 @@ export function WorldProvider({ children }: { children: ReactNode }) {
     }
     setHasSave(bytes !== null);
   }
-  return <WorldContext.Provider value={{ user, authReady, loading, world, hasSave, worldDef, worldId, setWorldId, applyRaw, ensureRaw, persist }}>{children}</WorldContext.Provider>;
+  return <WorldContext.Provider value={{ user, guest: guest && !user, startGuest, exitGuest, authReady, loading, world, hasSave, worldDef, worldId, setWorldId, applyRaw, ensureRaw, persist }}>{children}</WorldContext.Provider>;
 }
 export function useWorld() {
   const value = useContext(WorldContext);

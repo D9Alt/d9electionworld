@@ -18,7 +18,22 @@ export interface Tenure {
 }
 export interface PersonRecord { person: Person; elections: Appearance[]; tenures: Tenure[] }
 
-/** Index the authoritative nested records; never merge separate candidacies or tenures. */
+/** Merge only contiguous service by the same person in the same seat. Raw records stay unchanged. */
+export function consecutiveTenures(seatId: string, holders: PoliticalData["seat_history"][string]): Tenure[] {
+  const merged: Tenure[] = [];
+  for (const holder of [...holders].sort((a, b) => a.start_year - b.start_year)) {
+    if (!holder.name) continue;
+    const previous = merged.at(-1);
+    if (previous?.name === holder.name && (previous.end_year === null || previous.end_year >= holder.start_year)) {
+      previous.end_year = previous.end_year === null || holder.end_year === null ? null : Math.max(previous.end_year, holder.end_year);
+    } else {
+      merged.push({ ...holder, seatId });
+    }
+  }
+  return merged;
+}
+
+/** Index every candidacy and uninterrupted tenure from authoritative seat records. */
 export function buildRecords(people: Record<string, Person>, history: History, political: Pick<PoliticalData, "seat_history">): Record<string, PersonRecord> {
   const records: Record<string, PersonRecord> = {};
   const ensure = (name: string, snapshot?: Partial<Person>) => {
@@ -33,7 +48,7 @@ export function buildRecords(people: Record<string, Person>, history: History, p
     }));
   }
   for (const [seatId, holders] of Object.entries(political.seat_history ?? {})) {
-    for (const holder of holders) {
+    for (const holder of consecutiveTenures(seatId, holders)) {
       if (!holder.name) continue;
       ensure(holder.name, holder).tenures.push({ ...holder, seatId });
     }

@@ -76,6 +76,12 @@ for start,end,text in sorted(replacements,reverse=True): lines[start-1:end]=text
 source='\n'.join(lines)+'\n'
 source += '\nCITY_CULTURE_WEIGHTS = '+repr(assignments['CITY_CULTURE_WEIGHTS'])+'\nCULTURAL_NAME_POOLS = '+repr(assignments['CULTURAL_NAME_POOLS'])+'\n'
 source=shared.install_registration(source, shared.registration_source(data,LEANS,*REFERENCE))
+if globals().get('UNLIMITED_EXECUTIVES', False):
+    nodes = [node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef) and node.name == 'term_limit_reached']
+    for node in reversed(nodes):
+        lines = source.splitlines()
+        lines[node.lineno-1:node.end_lineno] = ['def term_limit_reached(person, office):', '    """South Carolina has no presidential or gubernatorial term limits."""', '    return False']
+        source = '\n'.join(lines) + '\n'
 source=source.replace('Texas',WORLD_NAME).replace('TEXAS',WORLD_NAME.upper()).replace('texas_election_map_', WORLD_ID+'_election_map_')
 path=ROOT/f'public/sim/{WORLD_NAME}_Simulator.py';path.write_text(source)
 spec=importlib.util.spec_from_file_location('la_build',path);sim=importlib.util.module_from_spec(spec);spec.loader.exec_module(sim)

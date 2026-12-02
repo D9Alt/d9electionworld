@@ -38,3 +38,12 @@
 - [x] Verify Alaska election cycles, save/export, shared records and mobile map
 - [ ] Build Florida geography, population, estimated registration and elections from the new WorldBox save
 - [ ] Verify Florida simulation, save/export and shared records
+
+## Current request
+- [ ] Merge uninterrupted tenure records without changing raw saves
+- [ ] Preview and edit each next election environment
+- [ ] Add North Dakota (map-7), Kansas (map-8), South Carolina (map-9)
+- [ ] Remove president/governor term limits only in South Carolina
+- [ ] Show recorded popular votes across election views
+- [ ] Add guest simulation, import/export, and isolated local saves
+- [ ] Test new rules and verify guest election flow on desktop/mobile

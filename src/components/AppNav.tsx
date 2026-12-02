@@ -16,7 +16,7 @@ const LINKS = [
 ] as const;
 
 export function AppNav() {
-  const { user, world, worldDef, loading } = useWorld();
+  const { user, guest, exitGuest, world, worldDef, loading } = useWorld();
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
@@ -29,6 +29,7 @@ export function AppNav() {
           ))}
         </nav>
         {user && <Button size="icon" variant="ghost" className="ml-auto" aria-label="Sign out" title="Sign out" onClick={() => supabase.auth.signOut()}><LogOut/></Button>}
+        {guest && <Button size="sm" variant="ghost" className="ml-auto" onClick={exitGuest}>Guest · Sign in</Button>}
       </div>
       <Dialog open={open} onOpenChange={setOpen}><DialogContent aria-describedby={undefined} className="world-dialog"><DialogTitle className="sr-only">Choose your world</DialogTitle><WorldSelection onChoose={() => setOpen(false)}/></DialogContent></Dialog>
     </header>

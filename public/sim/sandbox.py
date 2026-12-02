@@ -115,6 +115,8 @@ def evaluate(sim, source, roster, environment, seed=1):
             else:
                 status = 'Incumbent defeated'
             races.append({'year': sim.current_year, 'office': row['office'], 'seat': row['seat'], 'seatId': row['seatId'],
+                          'democratic_votes': result['democratic_votes'], 'republican_votes': result['republican_votes'],
+                          'total_votes': result['democratic_votes'] + result['republican_votes'],
                           'winner': result['winner']['name'], 'winner_party': result['winner_party'], 'margin': result['margin'],
                           'candidates': candidates, 'previousParty': row['previousParty'],
                           'flipped': bool(row['previousParty'] and row['previousParty'] != result['winner_party']),

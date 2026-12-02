@@ -34,16 +34,18 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
     const extras = world.extraFiles ?? [];
-    const [sim, builder, sandbox, cultural, ...extraFiles] = await Promise.all([
+    const [sim, builder, sandbox, cultural, controls, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
       world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
       fetch("/sim/sandbox.py").then((r) => r.text()),
       fetch("/sim/cultural_names.py").then((r) => r.text()),
+      fetch("/sim/election_controls.py").then((r) => r.text()),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
     py.FS.writeFile(`${DIR}/sandbox.py`, sandbox);
     py.FS.writeFile(`${DIR}/cultural_names.py`, cultural);
+    py.FS.writeFile(`${DIR}/election_controls.py`, controls);
     if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
     extras.forEach((f, i) => {
       const content = extraFiles[i];
@@ -54,9 +56,9 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
 import sys, io, os, contextlib, importlib
 sys.path.insert(0, "${DIR}")
 import ${world.moduleName}
-import sandbox, cultural_names, json
+import sandbox, cultural_names, election_controls, json
 cultural_names.install(${world.moduleName}, "${world.id}")
-def _run_cycle(has_history):
+def _run_cycle(has_history, environment=None, environment_name=None):
     if not has_history and os.path.exists("${history}"):
         os.remove("${history}")
     importlib.reload(${world.moduleName})
@@ -65,7 +67,7 @@ def _run_cycle(has_history):
     ${world.moduleName}.HISTORY_FILE = "${history}"
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        ${world.moduleName}.main("ideology-and-elections")
+        election_controls.run(${world.moduleName}, lambda: ${world.moduleName}.main("ideology-and-elections"), environment, environment_name)
     return buf.getvalue()
 `);
     return py;
@@ -119,11 +121,22 @@ sandbox.rename(${world.moduleName}, _sandbox_source, _name_options["culture"], _
 }
 
 /** Runs one election cycle (elections + property update). Input/output are the raw history bytes exactly as the simulator writes them. */
-export async function runCycle(world: WorldDef, history: Uint8Array | null): Promise<{ history: Uint8Array; log: string }> {
+export interface NextEnvironment { name: string; strength: number }
+
+export async function previewEnvironment(world: WorldDef): Promise<NextEnvironment> {
+  const py = await loadSimulator(world);
+  return JSON.parse(py.runPython(`json.dumps(election_controls.preview_environment(${world.moduleName}))`) as string);
+}
+
+export async function runCycle(world: WorldDef, history: Uint8Array | null, environment?: NextEnvironment): Promise<{ history: Uint8Array; log: string }> {
   const py = await loadSimulator(world);
   const path = `${DIR}/${world.historyName}`;
   if (history) py.FS.writeFile(path, history);
-  const log = py.runPython(`_run_cycle(${history ? "True" : "False"})`) as string;
+  py.FS.writeFile(`${DIR}/next_environment.json`, JSON.stringify(environment ?? null));
+  const log = py.runPython(`
+_next_environment = json.load(open("${DIR}/next_environment.json"))
+_run_cycle(${history ? "True" : "False"}, _next_environment["strength"] if _next_environment else None, _next_environment["name"] if _next_environment else None)
+`) as string;
   return { history: py.FS.readFile(path), log };
 }
 

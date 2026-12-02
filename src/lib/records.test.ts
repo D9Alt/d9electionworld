@@ -22,4 +22,22 @@ describe("complete political records", () => {
     ] } });
     expect(records['A']?.tenures.map((t) => [t.start_year, t.end_year])).toEqual([[2224, null], [2026, 2030]]);
   });
+  it("merges Senate reelections in 2100, 2106 and 2112 into one 2100–2118 tenure", () => {
+    const holders = [2100, 2106, 2112].map((year) => ({ name: "A", party: "Democrat", start_year: year, end_year: year + 6 }));
+    const records = buildRecords({}, history, { seat_history: { "Senator | Chico | Seat 1": holders } });
+    expect(records['A']?.tenures.map((t) => [t.start_year, t.end_year])).toEqual([[2100, 2118]]);
+    expect(holders).toHaveLength(3);
+    expect(holders[0]?.end_year).toBe(2106);
+  });
+  it("does not merge interrupted service or different Senate seats", () => {
+    const records = buildRecords({}, history, { seat_history: {
+      "Senator | Chico | Seat 1": [
+        { name: "A", party: "Democrat", start_year: 2100, end_year: 2106 },
+        { name: "B", party: "Republican", start_year: 2106, end_year: 2112 },
+        { name: "A", party: "Democrat", start_year: 2112, end_year: 2118 },
+      ],
+      "Senator | Chico | Seat 2": [{ name: "A", party: "Democrat", start_year: 2118, end_year: null }],
+    } });
+    expect(records['A']?.tenures).toHaveLength(3);
+  });
 });
