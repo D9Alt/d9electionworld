@@ -9,6 +9,7 @@ import { loadCities, type CityStats, type Officeholder } from "@/lib/data";
 import { OFFICES, rating, RATING_VAR, popularVoteTotal, candidateVotes, voteCountLabel, type Office, type RaceRecord } from "@/lib/elections";
 import { useRecords } from "@/lib/use-records";
 import { useWorld } from "@/lib/world";
+import { VotingReferences } from "@/components/VotingReferences";
 
 export const Route = createFileRoute("/database")({
   head: () => ({
@@ -51,7 +52,7 @@ function DatabasePage() {
     if (world?.["city_registration"]) {
       const registration = world["city_registration"] as Record<string, Record<string, CityStats>>;
       return Object.entries(registration).flatMap(([state, entries]) => Object.entries(entries).map(([city, values]) => ({
-        ...values, city, state, pvi: worldDef.pviParty === "Republican" ? 100 - (world.city_pvi[city] ?? 50) : world.city_pvi[city] ?? 50,
+        ...values, city, state, pvi: worldDef.id !== "norcal" ? 100 - (world.city_pvi[city] ?? 50) : world.city_pvi[city] ?? 50,
       })));
     }
     if (world?.property_registry) {
@@ -117,6 +118,7 @@ function DatabasePage() {
           </p>
         </header>
         <div className="masthead-rule" />
+        {worldDef.id !== "norcal" && <VotingReferences/>}
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button size="sm" variant={tab === "officeholders" ? "default" : "outline"} onClick={() => setTab("officeholders")}>Officeholders</Button>
@@ -207,13 +209,13 @@ function DatabasePage() {
             {tab === "cities" && (
               <table className="w-full text-sm">
                 <thead className="bg-muted text-left font-mono text-xs uppercase">
-                  <tr><th className="p-2">City</th><th className="p-2">State / region</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.pviParty === "Republican" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">{["pennsylvania", "louisiana", "alaska", "florida"].includes(worldDef.id) ? "Estimated registration" : "Modeled partisan lean"}</th></tr>
+                  <tr><th className="p-2">City</th><th className="p-2">State / region</th><th className="p-2 text-right">Population</th><th className="p-2 text-right">{worldDef.id !== "norcal" ? "Modeled electorate" : "Households"}</th><th className="p-2 w-56">{worldDef.id !== "norcal" ? "Estimated affiliation" : "Modeled partisan lean"}</th></tr>
                 </thead>
                 <tbody>
                   {filteredCities.slice(page * PAGE, (page + 1) * PAGE).map((c) => {
                     const dem = c.pvi ?? 50;
                     const rep = 100 - dem;
-                    const affiliation = ["pennsylvania", "louisiana", "alaska", "florida"].includes(worldDef.id) && c.registered_voters !== undefined;
+                    const affiliation = worldDef.id !== "norcal" && c.registered_voters !== undefined;
                     const total = c.registered_voters ?? 0;
                     const registrationD = total ? 100 * (c.registered_democrats ?? 0) / total : 0;
                     const registrationR = total ? 100 * (c.registered_republicans ?? 0) / total : 0;
@@ -227,7 +229,7 @@ function DatabasePage() {
                         </td>
                         <td className="p-2 text-muted-foreground">{c.state}{worldDef.id === "pennsylvania" && c.state === "Amish Autonomous Region" && <span className="mt-1 block text-xs">Governor · House · no Senate</span>}</td>
                         <td className="p-2 text-right font-mono">{c.population?.toLocaleString() ?? "—"}</td>
-                        <td className="p-2 text-right font-mono">{worldDef.pviParty === "Republican" ? c.registered_voters?.toLocaleString() ?? "—" : c.households?.toLocaleString() ?? "—"}</td>
+                        <td className="p-2 text-right font-mono">{worldDef.id !== "norcal" ? c.registered_voters?.toLocaleString() ?? "—" : c.households?.toLocaleString() ?? "—"}</td>
                         <td className="p-2">
                           <div className="flex h-3 overflow-hidden rounded-full bg-muted" title={affiliation ? `D ${registrationD.toFixed(1)}% · R ${registrationR.toFixed(1)}% · Other ${registrationOther.toFixed(1)}%` : `Dem ${dem.toFixed(1)}% · Rep ${rep.toFixed(1)}%`}>
                             <div className="h-full bg-dem" style={{ width: `${affiliation ? registrationD : dem}%` }} />

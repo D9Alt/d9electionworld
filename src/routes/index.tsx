@@ -16,6 +16,7 @@ import {
 } from "@/lib/elections";
 import { runCycle, previewEnvironment, prepareElection, forecastElection, type NextEnvironment, type UpcomingMatchup, type ScandalSettings } from "@/lib/pyodide-sim";
 import { UpcomingElection } from "@/components/UpcomingElection";
+import { VotingReferences } from "@/components/VotingReferences";
 import { Slider } from "@/components/ui/slider";
 import { loadElections, loadPolitical, slimHistory } from "@/lib/data";
 import { getStaySignedIn } from "@/lib/stay-signed-in";
@@ -240,6 +241,7 @@ function Index() {
           {environmentError && <Button className="mt-2" variant="outline" onClick={() => { setEnvironmentError(false); previewEnvironment(worldDef).then(setNextEnvironment).catch(() => setEnvironmentError(true)); }}>Retry environment</Button>}
           {worldDef.id === "south-carolina" && <p className="mt-3 text-xs text-muted-foreground">President and governors: no term limits.</p>}
         </section>}
+        {worldDef.id !== "norcal" && mode === "standard" && <VotingReferences/>}
         {mode === "standard" && upcoming.length > 0 && <UpcomingElection rows={upcoming} scandals={scandals} year={nextYear} updating={forecastBusy} disabled={!!busy} onChange={(seatId, party, scandal) => setScandals((current) => ({ ...current, [seatId]: { ...current[seatId], [party]: scandal } }))}/>}
 
         {mode === "sandbox" ? <Sandbox key={worldDef.id} history={history}/> : !history ? (

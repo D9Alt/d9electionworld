@@ -129,6 +129,10 @@ export interface PoliticalData {
   vice_president: CurrentOfficer;
 }
 
+export interface VotingReference {
+  scope: "county" | "statewide fallback"; geography: string; real_state: string;
+  year: number; republican_share: number; source_url: string; note: string;
+}
 export interface CityStats {
   city: string;
   state: string;
@@ -146,6 +150,7 @@ export interface CityStats {
   is_federal_capital_district?: boolean | undefined;
   /** Democratic share of the two-party lean, 0-100. */
   pvi?: number | undefined;
+  voting_reference?: VotingReference;
 }
 
 export const loadElections = (w: WorldDef = DEFAULT_WORLD) => loadGz<ElectionsData>(`${w.dataBase}/elections.json.gz`);

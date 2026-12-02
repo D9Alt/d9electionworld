@@ -34,7 +34,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
     const extras = world.extraFiles ?? [];
-    const [sim, builder, sandbox, cultural, controls, registration, polling, ...extraFiles] = await Promise.all([
+    const [sim, builder, sandbox, cultural, controls, registration, polling, votingReference, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
       world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
       fetch("/sim/sandbox.py").then((r) => r.text()),
@@ -42,6 +42,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
       fetch("/sim/election_controls.py").then((r) => r.text()),
       fetch("/sim/registration.py").then((r) => r.text()),
       fetch("/sim/polling.py").then((r) => r.text()),
+      fetch("/sim/voting_reference.py").then((r) => r.text()),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
@@ -50,6 +51,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     py.FS.writeFile(`${DIR}/election_controls.py`, controls);
     py.FS.writeFile(`${DIR}/registration.py`, registration);
     py.FS.writeFile(`${DIR}/polling.py`, polling);
+    py.FS.writeFile(`${DIR}/voting_reference.py`, votingReference);
     if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
     extras.forEach((f, i) => {
       const content = extraFiles[i];

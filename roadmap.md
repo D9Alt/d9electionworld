@@ -59,3 +59,10 @@
 - [x] Replace exact pre-election forecasts with independent simulated polls and visible uncertainty
 - [x] Correct Trenton, North Dakota to a conservative modeled lean across generator and seed assets
 - [x] Test poll isolation and Trenton; verify preview and completed election in the app
+
+## Clean UI and real-world voting references
+- [ ] Upgrade the simulator and shared navigation to a sleek, clean UI (not AI)
+- [ ] Use sourced real-world election results to approximate city voting preferences outside NorCal, with explicit geographic matching and uncertainty
+- [ ] Verify updated screens and voting-reference rules
+- [ ] Apply the shared clean UI to NorCal, preserving its simulator and every data asset unchanged
+- [ ] Keep existing Python election formulas and schedules unchanged; change reference data only

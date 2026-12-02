@@ -20,7 +20,8 @@ export function AppNav() {
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+    <header className="modern-world-nav sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between border-b border-border/60 px-4 py-3"><Link to="/" className="flex items-center gap-2 font-semibold"><Vote className="size-5 text-primary"/>Election World</Link><span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{guest ? "Local guest session" : "World archives & elections"}</span></div>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 sm:pb-3">
         <Button variant="ghost" aria-label="Choose world" disabled={loading} onClick={() => setOpen(true)} className="min-w-0 max-w-[80%] gap-2 px-0 font-semibold"><Globe2/><span className="truncate">{worldDef.shortName}</span><span className="font-mono text-xs text-muted-foreground">{world?.year ?? worldDef.firstYear}</span><ChevronDown/></Button>
         <nav className="order-3 flex w-full justify-between overflow-x-auto sm:order-none sm:w-auto sm:flex-1 sm:justify-center" aria-label="Main navigation">

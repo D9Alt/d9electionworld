@@ -80,6 +80,8 @@ def city_estimates(sim, world_id):
 def install(sim, world_id):
     if world_id == 'norcal':
         return
+    import voting_reference
+    voting_reference.install(sim, world_id)
     sim.CITY_DATA, sim.REGISTRATION_MODEL = city_estimates(sim, world_id)
     original = sim.ensure_ideology_data
     def ensure(history):
