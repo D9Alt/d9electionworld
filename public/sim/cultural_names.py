@@ -77,6 +77,8 @@ def infer_culture(sim, world_id, city):
         return random.choices(labels, weights=[weights[c] for c in labels])[0]
     if world_id == 'pennsylvania' and sim.CITY_TO_STATE.get(city) == 'Amish Autonomous Region':
         return 'Pennsylvania Dutch'
+    if world_id == 'maine' and sim.CITY_TO_STATE.get(city) == 'Aroostook':
+        return 'Acadian'
     if world_id == 'louisiana' and city in ACADIAN_CITIES:
         return 'Acadian'
     if world_id == 'florida' and city in {'Hialeah', 'Miami', 'Homestead', 'Miramar'}:

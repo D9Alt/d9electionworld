@@ -21,7 +21,10 @@ WORLDS = {'indiana': ('Indiana', 'Indiana_Simulator'), 'texas': ('Texas', 'Texas
           'alaska': ('Alaska', 'Alaska_Simulator'), 'florida': ('Florida', 'Florida_Simulator'),
           'arizona': ('Arizona', 'Arizona_Simulator'), 'central-california': ('California', 'CentralCalifornia_Simulator'),
           'colorado': ('Colorado', 'Colorado_Simulator'), 'north-dakota': ('North Dakota', 'NorthDakota_Simulator'),
-          'kansas': ('Kansas', 'Kansas_Simulator'), 'south-carolina': ('South Carolina', 'SouthCarolina_Simulator')}
+          'kansas': ('Kansas', 'Kansas_Simulator'), 'south-carolina': ('South Carolina', 'SouthCarolina_Simulator'),
+          'tennessee': ('Tennessee', 'Tennessee_Simulator'), 'west-virginia': ('West Virginia', 'WestVirginia_Simulator'),
+          'wyoming': ('Wyoming', 'Wyoming_Simulator'), 'maine': ('Maine', 'Maine_Simulator'),
+          'new-jersey': ('New Jersey', 'NewJersey_Simulator')}
 # Transparent spelling corrections and known county assignments; no fuzzy matching.
 ALIASES = {'pennsylvania': {'Wilkes-Barre': 'Wilkes Barre', 'St. Marys': 'Saint Marys'},
            'colorado': {'Cañon City': 'Canon City'}, 'kansas': {'Atchinson': 'Atchison'},

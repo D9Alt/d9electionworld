@@ -28,3 +28,4 @@
 - Pre-election polls use independent Python model draws and sampled survey responses with 95% sampling error; never expose captured election-day percentages, vote totals or reuse its RNG for polling.
 - Candidate scandals and Kansas ticket splitting live in public/sim/election_controls.py as scoped voter-bucket adapters around the original Python formulas; original engine source and schedules remain unchanged.
 - Regional cultural pools live in public/sim/cultural_names.py and are selected by saved geography before probabilistic fallback; existing people are never renamed.
+- New WorldBox worlds use thin build wrappers around the shared generator, then build-voting-references.py for sourced election inputs; each world keeps independent Python state, geometry, assets and save paths.

@@ -3,7 +3,7 @@ import copy
 import hashlib
 import math
 
-NO_PARTY_ROLLS = {'indiana', 'texas', 'north-dakota', 'south-carolina'}
+NO_PARTY_ROLLS = {'indiana', 'texas', 'north-dakota', 'south-carolina', 'tennessee'}
 
 
 def city_estimates(sim, world_id):

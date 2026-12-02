@@ -13,6 +13,11 @@ import { CITY_PATHS as CO_PATHS, STATES as CO_STATES } from "./colorado-geo";
 import { CITY_PATHS as ND_PATHS, STATES as ND_STATES } from "./north-dakota-geo";
 import { CITY_PATHS as KS_PATHS, STATES as KS_STATES } from "./kansas-geo";
 import { CITY_PATHS as SC_PATHS, STATES as SC_STATES } from "./south-carolina-geo";
+import { CITY_PATHS as TN_PATHS, STATES as TN_STATES } from "./tennessee-geo";
+import { CITY_PATHS as WV_PATHS, STATES as WV_STATES } from "./west-virginia-geo";
+import { CITY_PATHS as WY_PATHS, STATES as WY_STATES } from "./wyoming-geo";
+import { CITY_PATHS as ME_PATHS, STATES as ME_STATES } from "./maine-geo";
+import { CITY_PATHS as NJ_PATHS, STATES as NJ_STATES } from "./new-jersey-geo";
 
 export interface WorldDef {
   id: string;
@@ -177,6 +182,36 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     simFile: "/sim/SouthCarolina_Simulator.py", moduleName: "south_carolina_sim",
     historyName: "SouthCarolina.json", dataBase: "/data/south-carolina", viewBox: "0 0 64 64",
     paths: SC_PATHS, states: SC_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "tennessee", name: "Republic of Tennessee", shortName: "Tennessee",
+    simFile: "/sim/Tennessee_Simulator.py", moduleName: "tennessee_sim",
+    historyName: "Tennessee.json", dataBase: "/data/tennessee", viewBox: "0 0 128 32",
+    paths: TN_PATHS, states: TN_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "west-virginia", name: "Republic of West Virginia", shortName: "West Virginia",
+    simFile: "/sim/WestVirginia_Simulator.py", moduleName: "west_virginia_sim",
+    historyName: "WestVirginia.json", dataBase: "/data/west-virginia", viewBox: "0 0 72 64",
+    paths: WV_PATHS, states: WV_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "wyoming", name: "Republic of Wyoming", shortName: "Wyoming",
+    simFile: "/sim/Wyoming_Simulator.py", moduleName: "wyoming_sim",
+    historyName: "Wyoming.json", dataBase: "/data/wyoming", viewBox: "0 0 80 64",
+    paths: WY_PATHS, states: WY_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "maine", name: "Republic of Maine", shortName: "Maine",
+    simFile: "/sim/Maine_Simulator.py", moduleName: "maine_sim",
+    historyName: "Maine.json", dataBase: "/data/maine", viewBox: "0 0 56 80",
+    paths: ME_PATHS, states: ME_STATES, pviParty: "Republican", firstYear: 2026,
+  },
+  {
+    id: "new-jersey", name: "Republic of New Jersey", shortName: "New Jersey",
+    simFile: "/sim/NewJersey_Simulator.py", moduleName: "new_jersey_sim",
+    historyName: "NewJersey.json", dataBase: "/data/new-jersey", viewBox: "0 0 47 87",
+    paths: NJ_PATHS, states: NJ_STATES, pviParty: "Republican", firstYear: 2026,
   },
 ];
 

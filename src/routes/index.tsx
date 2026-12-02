@@ -31,10 +31,10 @@ import { Download, Upload, Trash2, Play, Vote, SlidersHorizontal } from "lucide-
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Election World — Thirteen Worlds & Live Sandbox" },
-      { name: "description", content: "Simulate elections in thirteen worlds, including North Dakota, Kansas and South Carolina, with editable environments, popular votes and guest access." },
-      { property: "og:title", content: "Election World — Thirteen Worlds & Live Sandbox" },
-      { property: "og:description", content: "Election maps, uninterrupted political tenures and customizable elections across thirteen worlds, with account-free guest play." },
+      { title: "Election World — Eighteen Worlds & Live Polling" },
+      { name: "description", content: "Simulate elections across eighteen worlds, including Tennessee, West Virginia, Wyoming, Maine and New Jersey, with polling, editable environments, popular votes and guest access." },
+      { property: "og:title", content: "Election World — Eighteen Worlds & Live Polling" },
+      { property: "og:description", content: "Election maps, complete political records and customizable elections across eighteen worlds, with simulated polling and account-free guest play." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -185,7 +185,7 @@ function Index() {
       <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-background px-6 text-center">
         <div className="flex h-64 w-full max-w-sm items-center justify-center overflow-hidden animate-in fade-in duration-500">{signInWorld && <div className="w-56"><RegionMap world={signInWorld} cityRaces={{}} selected={null} onSelect={() => {}} /></div>}</div>
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <p className="eyebrow">Thirteen worlds · endless elections</p>
+          <p className="eyebrow">Eighteen worlds · endless elections</p>
           <h1 className="mt-2 font-display text-5xl font-extrabold">Election World</h1>
           <p className="mx-auto mt-3 max-w-md text-muted-foreground">Your worlds. Their political future.</p>
         </div>
@@ -256,7 +256,7 @@ function Index() {
             </div>
 
             <div className="mt-5">
-              {year && <ElectionResults races={races} cityRaces={cityRaces} office={office} year={year} selected={selected} onSelect={setSelected} world={worldDef} />}
+              {year ? <ElectionResults races={races} cityRaces={cityRaces} office={office} year={year} selected={selected} onSelect={setSelected} world={worldDef} /> : <div className="mx-auto w-full max-w-2xl pt-3"><RegionMap world={worldDef} cityRaces={{}} selected={selected} onSelect={setSelected}/></div>}
             </div>
 
             {log && (

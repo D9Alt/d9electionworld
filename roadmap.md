@@ -49,11 +49,11 @@
 - [ ] Test new rules and verify guest election flow on desktop/mobile
 
 ## Registration and scandal update
-- [ ] Refine every non-NorCal city registration estimate, keeping affiliation separate from votes
-- [ ] Prepare exact upcoming matchups before running; editable candidate scandals and crossover effects
-- [ ] Add Kansas candidate-specific ticket splitting
-- [ ] Add Gullah, Alaska Native, German and Norwegian regional names
-- [ ] Test Python rules and verify preview → scandal → election → export/reload
+- [x] Refine every non-NorCal city registration estimate, keeping affiliation separate from votes
+- [x] Prepare upcoming matchups with polling before running; editable candidate scandals and crossover effects
+- [x] Add Kansas candidate-specific ticket splitting
+- [x] Add Gullah, Alaska Native, German and Norwegian regional names
+- [x] Test Python rules and verify preview → scandal → election → export/reload
 
 ## Polling and Trenton correction
 - [x] Replace exact pre-election forecasts with independent simulated polls and visible uncertainty
@@ -61,8 +61,14 @@
 - [x] Test poll isolation and Trenton; verify preview and completed election in the app
 
 ## Clean UI and real-world voting references
-- [ ] Upgrade the simulator and shared navigation to a sleek, clean UI (not AI)
-- [ ] Use sourced real-world election results to approximate city voting preferences outside NorCal, with explicit geographic matching and uncertainty
-- [ ] Verify updated screens and voting-reference rules
-- [ ] Apply the shared clean UI to NorCal, preserving its simulator and every data asset unchanged
-- [ ] Keep existing Python election formulas and schedules unchanged; change reference data only
+- [x] Upgrade the simulator and shared navigation to a sleek, clean UI (not AI)
+- [x] Use sourced real-world election results to approximate city voting preferences outside NorCal, with explicit geographic matching and uncertainty
+- [x] Verify updated screens and voting-reference rules
+- [x] Apply the shared clean UI to NorCal, preserving its simulator and every data asset unchanged
+- [x] Keep existing Python election formulas and schedules unchanged; change reference data only
+
+## Five additional worlds and UI completion
+- [x] Finish sleek UI checks across desktop/mobile and shared views
+- [x] Add Tennessee, West Virginia, Wyoming, Maine and New Jersey from the five new WorldBox uploads
+- [x] Generate Acadian candidate names in Maine’s Aroostook region
+- [x] Add voting references and verify simulation, export and reload for the new worlds
