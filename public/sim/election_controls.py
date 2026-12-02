@@ -2,6 +2,8 @@
 import math
 import random
 import copy
+import hashlib
+from polling import sample_poll
 
 
 def validate_scandal(value):
@@ -122,7 +124,7 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
         finally:
             sim.simulate_election = election
         latest = {'office': office, 'cities': cities, 'candidates': pair, 'incumbent': copy.deepcopy(incumbent),
-                  'rng': state, 'result': copy.deepcopy(result)}
+                  'rng': state, 'poll_seed': random.SystemRandom().getrandbits(64), 'result': copy.deepcopy(result)}
         index += 1
         return result
     sim.simulate_election = election
@@ -160,23 +162,27 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
         sim.simulate_election = original_election
 
 
-def public_matchups(rows):
-    return [{'seatId': row['seatId'], 'seat': row['seat'], 'office': row['office'],
-             'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in row['candidates']],
-             'democratic_percent': row['result']['democratic_percent'],
-             'republican_percent': row['result']['republican_percent'],
-             'total_votes': row['result']['democratic_votes'] + row['result']['republican_votes']} for row in rows]
-
-
 def forecast(sim, world_id, rows, environment, scandals):
+    """Poll independent model draws, not the captured future election result or RNG."""
     state = random.getstate()
-    evaluated = []
+    polls = []
     try:
         for row in rows:
-            random.setstate(row['rng'])
-            d, r = copy.deepcopy(row['candidates'])
-            result = controlled_election(sim, world_id, d, r, environment, copy.deepcopy(row['incumbent']), row['office'], row['cities'], scandals.get(row['seatId'], {}))
-            evaluated.append({**row, 'result': result})
-        return public_matchups(evaluated)
+            seed = row.get('poll_seed')
+            if seed is None:
+                seed = int.from_bytes(hashlib.sha256((row['seatId'] + str(row['candidates'])).encode()).digest()[:8], 'big')
+            support = 0
+            electorate = 0
+            for draw in range(12):
+                random.seed(seed + draw)
+                d, r = copy.deepcopy(row['candidates'])
+                result = controlled_election(sim, world_id, d, r, environment, copy.deepcopy(row['incumbent']), row['office'], row['cities'], scandals.get(row['seatId'], {}))
+                support += result['democratic_percent'] / 100
+                electorate = result['democratic_votes'] + result['republican_votes']
+            poll = sample_poll(support / 12, max(1, min(600, electorate)), seed ^ 0x504F4C4C)
+            polls.append({'seatId': row['seatId'], 'seat': row['seat'], 'office': row['office'],
+                          'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in row['candidates']],
+                          'poll': poll})
+        return polls
     finally:
         random.setstate(state)

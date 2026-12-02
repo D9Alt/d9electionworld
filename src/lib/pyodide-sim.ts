@@ -34,13 +34,14 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
     const extras = world.extraFiles ?? [];
-    const [sim, builder, sandbox, cultural, controls, registration, ...extraFiles] = await Promise.all([
+    const [sim, builder, sandbox, cultural, controls, registration, polling, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
       world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
       fetch("/sim/sandbox.py").then((r) => r.text()),
       fetch("/sim/cultural_names.py").then((r) => r.text()),
       fetch("/sim/election_controls.py").then((r) => r.text()),
       fetch("/sim/registration.py").then((r) => r.text()),
+      fetch("/sim/polling.py").then((r) => r.text()),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
@@ -48,6 +49,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     py.FS.writeFile(`${DIR}/cultural_names.py`, cultural);
     py.FS.writeFile(`${DIR}/election_controls.py`, controls);
     py.FS.writeFile(`${DIR}/registration.py`, registration);
+    py.FS.writeFile(`${DIR}/polling.py`, polling);
     if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
     extras.forEach((f, i) => {
       const content = extraFiles[i];
@@ -84,7 +86,7 @@ def _prepare_cycle(environment, environment_name):
         with contextlib.redirect_stdout(io.StringIO()):
             election_controls.run(${world.moduleName}, lambda: ${world.moduleName}.main("ideology-and-elections"), environment, environment_name, "${world.id}", capture=rows)
         _prepared_rows = rows
-        return json.dumps(election_controls.public_matchups(rows))
+        return json.dumps(election_controls.forecast(${world.moduleName}, "${world.id}", rows, environment, {}))
     finally:
         random.setstate(_prepared_rng)
         os.remove(_preview_path)
@@ -157,7 +159,7 @@ export interface CandidateScandal { severity: number; description: string }
 export type ScandalSettings = Record<string, Record<string, CandidateScandal>>;
 export interface UpcomingMatchup {
   seatId: string; seat: string; office: RaceView["office"]; candidates: SandboxCandidate[];
-  democratic_percent: number; republican_percent: number; total_votes: number;
+  poll: { democratic_percent: number; republican_percent: number; margin_of_error: number; sample_size: number; confidence_level: number };
 }
 
 export async function prepareElection(world: WorldDef, history: Uint8Array, environment: NextEnvironment): Promise<UpcomingMatchup[]> {

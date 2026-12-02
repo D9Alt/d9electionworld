@@ -23,5 +23,6 @@
 - WorldBox registration generators share scripts/worldbox-assets.py; estimated affiliation and election-preference buckets are separate so dated registration references cannot silently become guaranteed votes.
 - Non-NorCal city affiliations are calibrated by public/sim/registration.py at asset generation and engine configuration; registration and election preference buckets stay separate to preserve honest estimates.
 - Upcoming elections use a disposable Python dry run and a private in-memory RNG/matchup transcript; execution validates input bytes and reuses those matchups so previews never persist elections.
+- Pre-election polls use independent Python model draws and sampled survey responses with 95% sampling error; never expose captured election-day percentages, vote totals or reuse its RNG for polling.
 - Candidate scandals and Kansas ticket splitting live in public/sim/election_controls.py as scoped voter-bucket adapters around the original Python formulas; original engine source and schedules remain unchanged.
 - Regional cultural pools live in public/sim/cultural_names.py and are selected by saved geography before probabilistic fallback; existing people are never renamed.

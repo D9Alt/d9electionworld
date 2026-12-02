@@ -54,3 +54,8 @@
 - [ ] Add Kansas candidate-specific ticket splitting
 - [ ] Add Gullah, Alaska Native, German and Norwegian regional names
 - [ ] Test Python rules and verify preview → scandal → election → export/reload
+
+## Polling and Trenton correction
+- [x] Replace exact pre-election forecasts with independent simulated polls and visible uncertainty
+- [x] Correct Trenton, North Dakota to a conservative modeled lean across generator and seed assets
+- [x] Test poll isolation and Trenton; verify preview and completed election in the app
