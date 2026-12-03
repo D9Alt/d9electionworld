@@ -44,11 +44,22 @@ class PollTests(unittest.TestCase):
         self.assertEqual(random.getstate(), state)
         self.assertEqual(row, before)
 
-    def test_survey_error_and_complementary_support(self):
+    def test_survey_error_and_undecided_support(self):
         poll = sample_poll(.5, 600, 44)
         self.assertEqual(poll['margin_of_error'], 4.0)
-        self.assertEqual(poll['democratic_percent'] + poll['republican_percent'], 100)
+        self.assertAlmostEqual(poll['democratic_percent'] + poll['republican_percent'] + poll['undecided_percent'], 100)
+        self.assertGreater(poll['undecided_percent'], 0)
         self.assertGreater(sample_poll(.5, 100, 44)['margin_of_error'], poll['margin_of_error'])
+
+    def test_three_independent_simulated_poll_sources_per_race(self):
+        poll = controls.forecast(sim, 'north-dakota', [self.row()], 0, {})[0]
+        self.assertEqual(len(poll['poll_sources']), 3)
+        self.assertEqual(len({p['source'] for p in poll['poll_sources']}), 3)
+        self.assertTrue(all(p['simulated'] for p in poll['poll_sources']))
+        for source in poll['poll_sources']:
+            self.assertGreater(source['undecided_percent'], 0)
+            self.assertAlmostEqual(source['democratic_percent']+source['republican_percent']+source['undecided_percent'], 100)
+        self.assertGreater(len({(p['democratic_percent'], p['undecided_percent']) for p in poll['poll_sources']}), 1)
 
     def test_environment_and_scandals_change_poll_not_just_labels(self):
         row = self.row()

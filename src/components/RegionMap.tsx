@@ -1,3 +1,4 @@
+import { displayCityName } from "@/lib/display-names";
 import { RATING_VAR, type RaceView } from "@/lib/elections";
 import type { WorldDef } from "@/lib/worlds";
 
@@ -39,7 +40,7 @@ export function RegionMap({ world, cityRaces, selected, onSelect, onHover }: Pro
                 className="transition-[fill] duration-500"
               >
                 <title>
-                  {r ? `${city} — ${r.rating}, ${r.winner_party ?? "Tie"} +${r.margin.toFixed(1)}${r.flipped ? " (FLIP)" : ""}` : `${city} — no race`}
+                  {r ? `${displayCityName(city)} — ${r.rating}, ${r.winner_party ?? "Tie"} +${r.margin.toFixed(1)}${r.flipped ? " (FLIP)" : ""}` : `${displayCityName(city)} — no race`}
                 </title>
               </path>
               {r?.flipped && <path d={p.d} fill="url(#flip-hatch)" pointerEvents="none" />}

@@ -34,7 +34,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
     const extras = world.extraFiles ?? [];
-    const [sim, builder, sandbox, cultural, controls, registration, polling, votingReference, demographicModule, demographicData, ...extraFiles] = await Promise.all([
+    const [sim, builder, sandbox, cultural, controls, registration, polling, votingReference, demographicModule, demographicData, primaryModule, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
       world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
       fetch("/sim/sandbox.py").then((r) => r.text()),
@@ -45,6 +45,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
       fetch("/sim/voting_reference.py").then((r) => r.text()),
       fetch("/sim/demographics.py").then((r) => r.text()),
       fetch("/data/demographic-references.json").then((r) => r.text()),
+      fetch("/sim/primaries.py").then((r) => r.text()),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
@@ -56,6 +57,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     py.FS.writeFile(`${DIR}/voting_reference.py`, votingReference);
     py.FS.writeFile(`${DIR}/demographics.py`, demographicModule);
     py.FS.writeFile(`${DIR}/demographic_data.json`, demographicData);
+    py.FS.writeFile(`${DIR}/primaries.py`, primaryModule);
     if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
     extras.forEach((f, i) => {
       const content = extraFiles[i];
@@ -66,7 +68,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
 import sys, io, os, contextlib, importlib, random, copy, hashlib
 sys.path.insert(0, "${DIR}")
 import ${world.moduleName}
-import sandbox, cultural_names, election_controls, registration, json
+import sandbox, cultural_names, election_controls, registration, primaries, json
 cultural_names.install(${world.moduleName}, "${world.id}")
 registration.install(${world.moduleName}, "${world.id}")
 _prepared_rows = None
@@ -91,6 +93,7 @@ def _prepare_cycle(environment, environment_name):
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             election_controls.run(${world.moduleName}, lambda: ${world.moduleName}.main("ideology-and-elections"), environment, environment_name, "${world.id}", capture=rows)
+        primaries.create_pools(${world.moduleName}, rows)
         _prepared_rows = rows
         return json.dumps(election_controls.forecast(${world.moduleName}, "${world.id}", rows, environment, {}))
     finally:
@@ -119,6 +122,7 @@ def _run_cycle(has_history, environment=None, environment_name=None, scandals=No
 export interface SandboxCandidate {
   name: string; party: string; quality: number; culture: string; home_city: string;
   isIncumbent?: boolean;
+  fundraising?: number;
   demographic_group?: string; race?: string; ethnicity?: string;
 }
 export interface SandboxSeat {
@@ -147,7 +151,7 @@ json.dumps(sandbox.create_roster(${world.moduleName}, "${world.id}", _sandbox_so
 export async function evaluateSandbox(world: WorldDef, seats: SandboxSeat[], environment: number, seed: number): Promise<RaceView[]> {
   const py = await loadSimulator(world);
   py.FS.writeFile(`${DIR}/sandbox_roster.json`, JSON.stringify(seats));
-  const races: RaceView[] = JSON.parse(py.runPython(`json.dumps(sandbox.evaluate(${world.moduleName}, _sandbox_source, json.load(open("${DIR}/sandbox_roster.json")), ${environment}, ${seed}))`) as string);
+  const races: RaceView[] = JSON.parse(py.runPython(`json.dumps(sandbox.evaluate(${world.moduleName}, _sandbox_source, json.load(open("${DIR}/sandbox_roster.json")), ${environment}, ${seed}, "${world.id}"))`) as string);
   return races.map((race) => ({ ...race, rating: rating(race.winner_party, race.margin) }));
 }
 
@@ -162,11 +166,28 @@ sandbox.rename(${world.moduleName}, _sandbox_source, _name_options["culture"], _
 
 /** Runs one election cycle (elections + property update). Input/output are the raw history bytes exactly as the simulator writes them. */
 export interface NextEnvironment { name: string; strength: number }
-export interface CandidateScandal { severity: number; description: string; fundraising?: number }
+export interface CandidateScandal { severity: number; description: string; fundraising?: number; primary_candidates?: SandboxCandidate[] }
 export type ScandalSettings = Record<string, Record<string, CandidateScandal>>;
+export interface SimulatedPoll { democratic_percent: number; republican_percent: number; undecided_percent: number; margin_of_error: number; sample_size: number; confidence_level: number }
+export interface PrimaryView {
+  candidates: SandboxCandidate[]; pool: SandboxCandidate[]; unopposed: boolean;
+  result: { winner: string; total_votes: number; candidates: (SandboxCandidate & { votes: number })[] } | null;
+  poll_sources: { source: string; simulated: boolean; candidates: { name: string; percent: number }[]; undecided_percent: number; sample_size: number; margin_of_error: number }[];
+}
 export interface UpcomingMatchup {
   seatId: string; seat: string; office: RaceView["office"]; candidates: SandboxCandidate[];
-  poll: { democratic_percent: number; republican_percent: number; undecided_percent: number; margin_of_error: number; sample_size: number; confidence_level: number };
+  poll: SimulatedPoll;
+  poll_sources: (SimulatedPoll & { source: string; simulated: boolean })[];
+  primaries: Record<string, PrimaryView>;
+  primary_done: boolean;
+}
+
+export async function runPrimaries(world: WorldDef, environment: NextEnvironment, campaigns: ScandalSettings): Promise<UpcomingMatchup[]> {
+  const py = await loadSimulator(world);
+  py.FS.writeFile(`${DIR}/primary_options.json`, JSON.stringify({ environment, campaigns }));
+  return JSON.parse(py.runPython(`_primary_options = json.load(open("${DIR}/primary_options.json"))
+primaries.resolve(${world.moduleName}, _prepared_rows, _primary_options["campaigns"])
+json.dumps(election_controls.forecast(${world.moduleName}, "${world.id}", _prepared_rows, _primary_options["environment"]["strength"], _primary_options["campaigns"]))`) as string);
 }
 
 export async function prepareElection(world: WorldDef, history: Uint8Array, environment: NextEnvironment): Promise<UpcomingMatchup[]> {

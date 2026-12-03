@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayCityName, displayPersonName } from "./display-names";
+import { displayCityName, displayPersonName, displaySeatLabel } from "./display-names";
 
 describe("display-only name cleanup", () => {
   it("removes numeric disambiguators and restores person spacing", () => {
@@ -12,5 +12,6 @@ describe("display-only name cleanup", () => {
     expect(displayCityName("McAllen")).toBe("McAllen");
     expect(displayCityName("McMinnville")).toBe("McMinnville");
     expect(displayCityName("LakeCharles")).toBe("Lake Charles");
+    expect(displaySeatLabel("Senator | Aroostook | Seat 2")).toBe("Senator · Aroostook · Seat 2");
   });
 });

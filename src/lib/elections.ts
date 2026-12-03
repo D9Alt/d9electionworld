@@ -25,6 +25,7 @@ export interface RaceRecord {
   democratic_votes?: number;
   republican_votes?: number;
   total_votes?: number;
+  primary_results?: Record<string, { winner: string; unopposed: boolean; total_votes: number; candidates: { name: string; votes: number }[] }>;
 }
 export interface History {
   year: number;

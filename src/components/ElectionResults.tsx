@@ -1,3 +1,5 @@
+import { PrimaryResults } from "@/components/PrimaryResults";
+import { displayCityName, displayPersonName, displaySeatLabel } from "@/lib/display-names";
 import { RegionMap } from "@/components/RegionMap";
 import { Fragment, useRef, useState } from "react";
 import { RecordFields } from "@/components/RecordFields";
@@ -54,11 +56,11 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
                 top: Math.max(tip.y - 10, 4),
               }}
             >
-              <p className="font-display text-base font-bold leading-tight">{hovered}</p>
+              <p className="font-display text-base font-bold leading-tight">{displayCityName(hovered)}</p>
               {hoverRace ? (
                 <>
                   <p className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                    {hoverRace.seatId.replace(" | ", " · ")} · {hoverRace.year}
+                    {displaySeatLabel(hoverRace.seatId)} · {hoverRace.year}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {hoverRace.rating}
@@ -70,7 +72,7 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
                       <div key={`${c.name}:${i}`}>
                         <div className="flex justify-between gap-2 font-mono text-xs">
                           <span className="truncate">
-                            {c.name === hoverRace.winner ? "✓ " : ""}{c.name}{" "}
+                            {c.name === hoverRace.winner ? "✓ " : ""}{displayPersonName(c.name)}{" "}
                             <span className={c.party === "Democrat" ? "text-dem" : c.party === "Republican" ? "text-rep" : "text-muted-foreground"}>({c.party?.[0] ?? "?"})</span>
                           </span>
                           <span>{c.percent?.toFixed(1) ?? "—"}%</span>
@@ -106,16 +108,16 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
         <p className="mt-2 text-xs text-muted-foreground">Striped = seat flipped from the previous election. Labels show winner and margin. Pale = no race this year. Tap a city for details.</p>
         {sel && (
           <div className="mt-3 animate-in fade-in slide-in-from-top-1 rounded-sm border bg-card p-3 text-sm duration-200">
-            <p className="font-display text-lg">{selected} — {sel.seatId.replace(" | ", ": ")}</p>
+            <p className="font-display text-lg">{displayCityName(selected)} — {displaySeatLabel(sel.seatId)}</p>
             <div className="mt-1 space-y-1">
               <p className="text-muted-foreground">{sel.rating}{sel.flipped ? ` · FLIP from ${sel.previousParty}` : ""} · {sel.incumbent_status}</p>
               {sel.candidates.map((c, i) => c ? (
                 <div key={`${c.name}:${i}`} className="flex justify-between gap-2 font-mono text-xs">
-                  <a className="hover:underline" href={`/lookup?person=${encodeURIComponent(c.name)}`}>{c.name === sel.winner ? "✓ " : ""}{c.name} ({c.party?.[0]}) · {c.city}</a>
+                  <a className="hover:underline" href={`/lookup?person=${encodeURIComponent(c.name)}`}>{c.name === sel.winner ? "✓ " : ""}{displayPersonName(c.name)} ({c.party?.[0]}) · {displayCityName(c.city)}</a>
                   <span className="shrink-0 text-right">{c.percent?.toFixed(1)}%<span className="block text-muted-foreground">{voteCountLabel(candidateVotes(sel, c))}</span></span>
                 </div>
               ) : null)}
-              <p className="pt-2 text-xs text-muted-foreground">Popular vote: {voteCountLabel(popularVoteTotal(sel))}</p>
+              <PrimaryResults results={sel.primary_results}/><p className="pt-2 text-xs text-muted-foreground">Popular vote: {voteCountLabel(popularVoteTotal(sel))}</p>
             </div>
           </div>
         )}
@@ -131,13 +133,13 @@ export function ElectionResults({ races, cityRaces, office, year, selected, onSe
               <Fragment key={r.seatId}><tr className="border-t transition-colors hover:bg-muted/50">
                 <td className="p-2">
                   <span className="mr-2 inline-block h-2.5 w-2.5" style={{ background: RATING_VAR[r.rating] }} />
-                  {r.seat}
+                  {displaySeatLabel(r.seat)}
                   {r.flipped && <span className="ml-2 rounded-sm bg-accent px-1 font-mono text-[10px] font-semibold">FLIP</span>}
                   {r.election_type && r.election_type !== "Regular" && <span className="ml-1 font-mono text-[10px] text-muted-foreground">{r.election_type}</span>}
                 </td>
-                <td className="p-2">{r.winner ?? "—"} <span className={r.winner_party === "Democrat" ? "text-dem" : "text-rep"}>({r.winner_party?.[0]})</span></td>
+                <td className="p-2">{displayPersonName(r.winner)} <span className={r.winner_party === "Democrat" ? "text-dem" : "text-rep"}>({r.winner_party?.[0]})</span></td>
                 <td className="p-2 text-right font-mono">{r.margin.toFixed(1)}%<span className="mt-1 block text-[10px] text-muted-foreground">Popular vote: {voteCountLabel(popularVoteTotal(r))}</span></td>
-              </tr><tr><td colSpan={3} className="px-2 pb-2"><details><summary className="cursor-pointer text-xs text-muted-foreground">Candidates & full race record</summary><div className="py-2">{r.candidates.map((candidate, index) => candidate ? <a key={index} className="mb-1 block text-sm hover:underline" href={`/lookup?person=${encodeURIComponent(candidate.name)}`}>{candidate.name} · {candidate.party} · {candidate.percent?.toFixed(2) ?? "—"}% · {voteCountLabel(candidateVotes(r, candidate))}</a> : null)}<RecordFields value={r} /></div></details></td></tr></Fragment>
+              </tr><tr><td colSpan={3} className="px-2 pb-2"><details><summary className="cursor-pointer text-xs text-muted-foreground">Candidates & full race record</summary><div className="py-2">{r.candidates.map((candidate, index) => candidate ? <a key={index} className="mb-1 block text-sm hover:underline" href={`/lookup?person=${encodeURIComponent(candidate.name)}`} title={candidate.name}>{displayPersonName(candidate.name)} · {candidate.party} · {candidate.percent?.toFixed(2) ?? "—"}% · {voteCountLabel(candidateVotes(r, candidate))}</a> : null)}<RecordFields value={r} /></div></details></td></tr></Fragment>
             ))}
             {!races.length && <tr><td colSpan={3} className="p-4 text-center text-muted-foreground">No {office.toLowerCase()} races in {year}.</td></tr>}
           </tbody>

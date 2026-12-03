@@ -1,0 +1,5 @@
+import type { UpcomingMatchup } from "@/lib/pyodide-sim";
+
+export function PollSources({ rows }: { rows: UpcomingMatchup["poll_sources"] }) {
+  return <div className="mt-4 overflow-auto border-t pt-3"><table className="w-full min-w-[420px] text-left text-xs"><thead><tr><th>Simulated source</th><th className="text-right text-dem">D</th><th className="text-right text-rep">R</th><th className="text-right">Undecided</th><th className="text-right">MOE</th></tr></thead><tbody>{rows.map((poll) => <tr key={poll.source} className="border-t"><td><span className="font-medium">{poll.source}</span><span className="mt-1 block text-muted-foreground">n={poll.sample_size} · 95% confidence</span></td><td className="text-right font-mono text-dem">{poll.democratic_percent.toFixed(1)}%</td><td className="text-right font-mono text-rep">{poll.republican_percent.toFixed(1)}%</td><td className="text-right font-mono">{poll.undecided_percent.toFixed(1)}%</td><td className="text-right font-mono">±{poll.margin_of_error.toFixed(1)}</td></tr>)}</tbody></table></div>;
+}

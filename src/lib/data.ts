@@ -71,6 +71,10 @@ export interface PropertiesData {
 
 export interface Person {
   name: string;
+  demographic_group?: string;
+  race?: string;
+  ethnicity?: string;
+  culture?: string;
   gender?: string;
   party?: string;
   quality?: number;

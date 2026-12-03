@@ -3,6 +3,7 @@ import copy
 import hashlib
 import random
 from cultural_names import generate_name, infer_culture
+from election_controls import controlled_election
 
 
 def _seed(value):
@@ -81,7 +82,7 @@ def create_roster(sim, world_id, source, seed=1):
                 city = person.get('home_city') or random.choice(cities)
                 person['home_city'] = city
                 person['home_state'] = person.get('home_state') or state or sim.CITY_TO_STATE[city]
-                person['culture'] = infer_culture(sim, world_id, city)
+                person.setdefault('culture', infer_culture(sim, world_id, city))
                 person['isIncumbent'] = bool(incumbent and incumbent.get('party') == party)
                 candidates.append(person)
             seat_id = office + ' | ' + seat
@@ -94,7 +95,7 @@ def create_roster(sim, world_id, source, seed=1):
     return _isolated(sim, source, build)
 
 
-def evaluate(sim, source, roster, environment, seed=1):
+def evaluate(sim, source, roster, environment, seed=1, world_id='norcal'):
     environment = _environment(environment)
     def run():
         races = []
@@ -105,7 +106,8 @@ def evaluate(sim, source, roster, environment, seed=1):
             r['quality'] = _quality(r['quality'])
             incumbent_index = row.get('incumbentIndex')
             incumbent = [d, r][incumbent_index] if incumbent_index in (0, 1) else None
-            result = sim.simulate_election(d, r, environment, incumbent=incumbent, office=row['office'], cities=row['cities'])
+            campaign = {person['party']: {'fundraising': person.get('fundraising', 0)} for person in (d, r)}
+            result = controlled_election(sim, world_id, d, r, environment, incumbent=incumbent, office=row['office'], cities=row['cities'], scandals=campaign)
             candidates = [{**person, 'city': person.get('home_city'), 'state': person.get('home_state'), 'percent': pct}
                           for person, pct in [(d, result['democratic_percent']), (r, result['republican_percent'])]]
             if incumbent is None:
@@ -117,6 +119,7 @@ def evaluate(sim, source, roster, environment, seed=1):
             races.append({'year': sim.current_year, 'office': row['office'], 'seat': row['seat'], 'seatId': row['seatId'],
                           'democratic_votes': result['democratic_votes'], 'republican_votes': result['republican_votes'],
                           'total_votes': result['democratic_votes'] + result['republican_votes'],
+                          'fundraising': result['fundraising'],
                           'winner': result['winner']['name'], 'winner_party': result['winner_party'], 'margin': result['margin'],
                           'candidates': candidates, 'previousParty': row['previousParty'],
                           'flipped': bool(row['previousParty'] and row['previousParty'] != result['winner_party']),

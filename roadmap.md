@@ -1,5 +1,11 @@
 # Roadmap
 
+## Primaries, poll sources, and sleek side navigation
+- [ ] Add optional 1–3 candidate party primaries, including unopposed races, with archived results
+- [ ] Provide three independent, clearly simulated poll sources for every upcoming race
+- [ ] Redesign shared navigation as a sleek side menu with a mobile menu
+- [ ] Verify primary → general election → export/reload and all earlier requested changes
+
 ## Names, Wyoming, and election customization
 - [ ] Clean numeric name suffixes and spacing without renaming existing saved people
 - [ ] Add simulated person race/ethnicity and culture details using sourced real-life local demographic proportions

@@ -3,6 +3,14 @@ import random
 import re
 
 POOLS = {
+    'Ojibwe': (
+        ['Joseph', 'Michael', 'Daniel', 'Thomas', 'James', 'Louis'],
+        ['Marie', 'Anna', 'Elizabeth', 'Mary', 'Sarah', 'Rose'],
+        ['Peltier', 'Desjarlais', 'LaFromboise', 'Lafountain', 'Azure', 'Courchene', 'Davis', 'Belgarde']),
+    'Lakota': (
+        ['David', 'John', 'Joseph', 'Michael', 'Samuel', 'Thomas'],
+        ['Mary', 'Anna', 'Sarah', 'Elizabeth', 'Rose', 'Lucy'],
+        ['Iron Cloud', 'Red Cloud', 'Two Bulls', 'Black Bear', 'Brave', 'Hawk', 'White Eagle', 'Little Bear']),
     'Gullah': (
         ['Isaiah', 'Elijah', 'Joseph', 'Samuel', 'Benjamin', 'Abraham', 'Moses', 'James'],
         ['Sarah', 'Ruth', 'Esther', 'Mary', 'Rebecca', 'Hannah', 'Anna', 'Grace'],
@@ -57,6 +65,10 @@ def infer_culture(sim, world_id, city):
     if world_id == 'south-carolina' and normalized == 'gullah':
         return 'Gullah'
     if world_id == 'north-dakota':
+        if city == 'Rolla':
+            return 'Ojibwe'
+        if city == 'Fort Yates':
+            return 'Lakota'
         if normalized in {'badlands', 'ostprarie', 'westprarie', 'ostprairie', 'westprairie'}:
             return 'German'
         if normalized == 'red river valley':

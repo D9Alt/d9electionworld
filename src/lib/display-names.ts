@@ -2,7 +2,8 @@
 export function displayPersonName(value: string | null | undefined): string {
   if (!value) return "—";
   const cleaned = value.trim().replace(/\s+/g, " ").replace(/\s*\d+$/, "");
-  if (!cleaned || cleaned === "Politician") return value.trim();
+  if (!cleaned) return "Unnamed person";
+  if (cleaned === "Politician") return "Unnamed politician";
   return cleaned.replace(/([a-zà-öø-ÿ])([A-ZÀ-ÖØ-Þ])/g, "$1 $2")
     .replace(/\b(Mc|Mac|Le|De) (?=[A-ZÀ-ÖØ-Þ])/g, "$1");
 }
@@ -14,5 +15,5 @@ export function displayCityName(value: string | null | undefined): string {
 }
 
 export function displaySeatLabel(value: string): string {
-  return value.split(" | ").map(displayCityName).join(" · ");
+  return value.split(" | ").map((part) => /^Seat\s+\d+$/i.test(part) ? part : displayCityName(part)).join(" · ");
 }

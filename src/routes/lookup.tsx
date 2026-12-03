@@ -1,3 +1,5 @@
+import { DemographicDetails } from "@/components/DemographicDetails";
+import { displayCityName, displayPersonName } from "@/lib/display-names";
 import { createFileRoute } from "@tanstack/react-router";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -73,7 +75,7 @@ function LookupPage() {
     const out: Person[] = [];
     for (const p of people) {
       if (city !== "all" && p.home_city !== city && p.residence?.city !== city) continue;
-      if (query && !`${p.name} ${p.party} ${p.home_city} ${p.career_status}`.toLowerCase().includes(query)) continue;
+      if (query && !`${p.name} ${displayPersonName(p.name)} ${p.party} ${p.home_city} ${p.career_status}`.toLowerCase().includes(query)) continue;
       out.push(p);
 
     }
@@ -112,7 +114,7 @@ function LookupPage() {
             <SelectTrigger className="w-48"><SelectValue placeholder="All cities" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All cities</SelectItem>
-              {cities.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              {cities.map((c) => <SelectItem key={c} value={c}>{displayCityName(c)}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
@@ -133,7 +135,7 @@ function LookupPage() {
                     className={`h-auto min-h-12 w-full justify-start whitespace-normal rounded-none border-b px-3 py-2 flex-wrap text-left text-sm transition-colors hover:bg-muted/60 ${selHouse?.id === p.id ? "bg-muted" : ""}`}
                   >
                     <span className="font-medium">{p.address}</span>
-                    <span className="ml-2 text-muted-foreground">{p.city} · {p.type}</span>
+                    <span className="ml-2 text-muted-foreground">{displayCityName(p.city)} · {p.type}</span>
                   </Button>
                 )) : peopleResults.slice(page * 50, (page + 1) * 50).map((p) => (
                   <Button variant="ghost"
@@ -141,9 +143,9 @@ function LookupPage() {
                     onClick={() => { setSelPerson(p); setSelHouse(null); }}
                     className={`h-auto min-h-12 w-full justify-start whitespace-normal rounded-none border-b px-3 py-2 flex-wrap text-left text-sm transition-colors hover:bg-muted/60 ${selPerson?.name === p.name ? "bg-muted" : ""}`}
                   >
-                    <span className="font-medium">{p.name}</span>
+                    <span className="font-medium" title={p.name}>{displayPersonName(p.name)}</span>
                     <span className={`ml-2 ${p.party === "Democrat" ? "text-dem" : p.party === "Republican" ? "text-rep" : "text-muted-foreground"}`}>({p.party?.[0] ?? "?"})</span>
-                    <span className="ml-2 text-muted-foreground">{p.home_city} · {p.career_status ?? (p.retired ? "Retired" : "Active")}</span>
+                    <span className="ml-2 text-muted-foreground">{displayCityName(p.home_city)} · {p.career_status ?? (p.retired ? "Retired" : "Active")}</span>
                   </Button>
                 ))}
                 {((mode === "houses" && !houseResults.length) || (mode === "people" && !peopleResults.length)) && (
@@ -188,7 +190,7 @@ function HouseDetail({ p, residents, onPickPerson }: { p: Property; residents: P
     <div className="animate-in fade-in slide-in-from-top-1 min-w-0 p-1 duration-200">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{p.id} · {p.type}</p>
       <h2 className="mt-1 font-display text-2xl font-bold">{p.address}</h2>
-      <p className="text-sm text-muted-foreground">{p.city}, {p.state}{p.zone ? ` · ${p.zone}` : ""}</p>
+      <p className="text-sm text-muted-foreground">{displayCityName(p.city)}, {displayCityName(p.state)}{p.zone ? ` · ${p.zone}` : ""}</p>
 
       <div className="mt-3">
         <Row k="Built" v={p.year_built} />
@@ -221,7 +223,7 @@ function HouseDetail({ p, residents, onPickPerson }: { p: Property; residents: P
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Known residents</p>
         {residents.length ? residents.map((r) => (
           <Button variant="ghost" key={r.name} onClick={() => onPickPerson(r)} className="mt-1 h-auto min-h-10 w-full justify-start whitespace-normal rounded-sm border px-2 py-2 text-left text-sm transition-colors hover:bg-muted/60">
-            {r.name} <span className={r.party === "Democrat" ? "text-dem" : "text-rep"}>({r.party?.[0]})</span>
+            {displayPersonName(r.name)} <span className={r.party === "Democrat" ? "text-dem" : "text-rep"}>({r.party?.[0]})</span>
             <span className="ml-2 text-muted-foreground">{r.career_status ?? "Active"}</span>
           </Button>
         )) : <p className="mt-1 text-sm text-muted-foreground">No public figures on record at this address.</p>}
@@ -248,14 +250,14 @@ function PersonDetail({ p, onPickHouse }: { p: Person; onPickHouse: (id: string)
   return (
     <div className="animate-in fade-in slide-in-from-top-1 min-w-0 p-1 duration-200">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{p.career_status ?? (p.retired ? "Retired" : "Active")}{p.party ? ` · ${p.party}` : ""}</p>
-      <h2 className="mt-1 font-display text-2xl font-bold">{p.name}</h2>
+      <h2 className="mt-1 font-display text-2xl font-bold">{displayPersonName(p.name)}</h2>
       <p className="text-sm text-muted-foreground">
-        {p.gender} · b. {p.birth_year}{p.death_year ? ` · d. ${p.death_year}` : p.age != null ? ` · age ${p.age}` : ""} · {p.home_city}, {p.home_state}
+        {p.gender} · b. {p.birth_year}{p.death_year ? ` · d. ${p.death_year}` : p.age != null ? ` · age ${p.age}` : ""} · {displayCityName(p.home_city)}, {displayCityName(p.home_state)}
       </p>
 
       <div className="mt-3">
         <Row k="Party" v={p.party} />
-        <Row k="Quality" v={p.quality} />
+        <Row k="Quality" v={p.quality} /><DemographicDetails person={p}/>
         <Row k="Religion" v={p.religion} />
         <Row k="Pre-politics career" v={p.pre_politics_career} />
         <Row k="University" v={p.university} />

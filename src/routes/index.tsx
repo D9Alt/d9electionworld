@@ -14,7 +14,7 @@ import {
   OFFICES, cityRaceMap, electionYears, isValidHistory, racesFor,
   type History, type Office,
 } from "@/lib/elections";
-import { runCycle, previewEnvironment, prepareElection, forecastElection, type NextEnvironment, type UpcomingMatchup, type ScandalSettings } from "@/lib/pyodide-sim";
+import { runCycle, previewEnvironment, prepareElection, forecastElection, runPrimaries, type NextEnvironment, type UpcomingMatchup, type ScandalSettings } from "@/lib/pyodide-sim";
 import { UpcomingElection } from "@/components/UpcomingElection";
 import { VotingReferences } from "@/components/VotingReferences";
 import { Slider } from "@/components/ui/slider";
@@ -110,6 +110,16 @@ function Index() {
 
   async function simulate() {
     if (!upcoming.length) { await prepare(); return; }
+    if (!upcoming.every((race) => race.primary_done)) {
+      if (!nextEnvironment) return;
+      setBusy(`Running ${nextYear} primaries…`);
+      try {
+        setUpcoming(await runPrimaries(worldDef, nextEnvironment, scandals));
+        toast.success(`${nextYear} nominees selected`);
+      } catch (e) { toast.error(e instanceof Error ? e.message.split("\n").at(-1) : "Couldn't run the primaries"); }
+      finally { setBusy(null); }
+      return;
+    }
     setBusy(`Simulating ${nextYear} (≈20s)…`);
     await new Promise((r) => setTimeout(r, 50));
     try {
@@ -208,7 +218,7 @@ function Index() {
             <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator</h1>
           </div>
           {mode === "standard" && <div className="flex flex-wrap gap-2">
-            <Button onClick={simulate} disabled={!!busy || loading || !nextEnvironment || forecastBusy}><Play/>{busy ?? (loading ? "Loading saved world…" : upcoming.length ? `Run ${nextYear} election` : `Preview ${nextYear} matchups`)}</Button>
+            <Button onClick={simulate} disabled={!!busy || loading || !nextEnvironment || forecastBusy}><Play/>{busy ?? (loading ? "Loading saved world…" : upcoming.length ? upcoming.every((race) => race.primary_done) ? `Run ${nextYear} election` : `Run ${nextYear} primaries` : `Preview ${nextYear} matchups`)}</Button>
             <Button variant="outline" size="icon" title="Import JSON" aria-label="Import JSON" onClick={() => fileRef.current?.click()} disabled={!!busy || loading}><Upload/></Button>
             <Button variant="outline" size="icon" title="Export JSON" aria-label="Export JSON" onClick={exportJson} disabled={!!busy || loading}><Download/></Button>
             <AlertDialog>

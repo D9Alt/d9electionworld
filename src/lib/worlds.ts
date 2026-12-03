@@ -15,7 +15,8 @@ import { CITY_PATHS as KS_PATHS, STATES as KS_STATES } from "./kansas-geo";
 import { CITY_PATHS as SC_PATHS, STATES as SC_STATES } from "./south-carolina-geo";
 import { CITY_PATHS as TN_PATHS, STATES as TN_STATES } from "./tennessee-geo";
 import { CITY_PATHS as WV_PATHS, STATES as WV_STATES } from "./west-virginia-geo";
-import { CITY_PATHS as WY_PATHS, STATES as WY_STATES } from "./wyoming-geo";
+import { STATES as WY_STATES } from "./wyoming-geo";
+import { CITY_PATHS as WY_PATHS } from "./wyoming-display-geo";
 import { CITY_PATHS as ME_PATHS, STATES as ME_STATES } from "./maine-geo";
 import { CITY_PATHS as NJ_PATHS, STATES as NJ_STATES } from "./new-jersey-geo";
 

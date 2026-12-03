@@ -26,6 +26,12 @@
 - Modern presentation is shared through AppNav's marker across worlds; NorCal remains excluded from voting-reference and registration data updates.
 - Upcoming elections use a disposable Python dry run and a private in-memory RNG/matchup transcript; execution validates input bytes and reuses those matchups so previews never persist elections.
 - Pre-election polls use independent Python model draws and sampled survey responses with 95% sampling error; never expose captured election-day percentages, vote totals or reuse its RNG for polling.
-- Candidate scandals and Kansas ticket splitting live in public/sim/election_controls.py as scoped voter-bucket adapters around the original Python formulas; original engine source and schedules remain unchanged.
+- Candidate scandals, bounded fundraising reach and Kansas ticket splitting live in public/sim/election_controls.py as scoped voter-bucket adapters; original engine source and schedules remain unchanged, and polls sample undecided respondents separately from election votes.
 - Regional cultural pools live in public/sim/cultural_names.py and are selected by saved geography before probabilistic fallback; existing people are never renamed.
 - New WorldBox worlds use thin build wrappers around the shared generator, then build-voting-references.py for sourced election inputs; each world keeps independent Python state, geometry, assets and save paths.
+- Display-name helpers format labels only; keep raw person/city keys and URL identifiers so cleanup cannot merge records or rewrite saves.
+- build-wyoming-display.py fills empty display cells from a committed original-zone slice; use its cartogram only in the browser so rectangular boundaries preserve raw geography and population.
+- build-demographics.py generates sourced local distributions; shared identity-seeded demographic helpers assign simulated traits without election RNG or name-based inference, and existing records receive presentation-only labels.
+- Poll prediction bands are separate from original election-result map ratings so presentation cannot change simulator classifications.
+- Optional plurality primaries live in primaries.py and reuse prepared candidate pools; survey RNG is separate from primary election RNG, and results archive with the general election without changing original schedules.
+- The shared AppNav is a fixed desktop sidebar and mobile drawer; CSS reserves its width for all content routes to prevent overlap.

@@ -128,6 +128,9 @@ class EnvironmentRandom:
 
 def run(sim, action, environment=None, name=None, world_id='norcal', prepared=None, scandals=None, capture=None):
     """Retain exact engine vote totals in its JSON record; scope overrides to this cycle."""
+    if prepared is not None and any(row.get('primary_pools') for row in prepared):
+        import primaries
+        primaries.resolve(sim, prepared, scandals or {})
     original_random = sim.random
     original_record = sim.record_election
     original_election = sim.simulate_election
@@ -139,8 +142,10 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
         if row is not None:
             if row['office'] != office or row['cities'] != cities:
                 raise ValueError('Upcoming matchups changed; prepare the election again')
-            democrat.update(copy.deepcopy(row['candidates'][0]))
-            republican.update(copy.deepcopy(row['candidates'][1]))
+            democrat = copy.deepcopy(row['candidates'][0])
+            republican = copy.deepcopy(row['candidates'][1])
+            if incumbent and incumbent.get('name') not in {democrat['name'], republican['name']}:
+                incumbent = None
         pair = [copy.deepcopy(democrat), copy.deepcopy(republican)]
         state = original_random.getstate()
         sim.simulate_election = original_election
@@ -150,7 +155,8 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
         finally:
             sim.simulate_election = election
         latest = {'office': office, 'cities': cities, 'candidates': pair, 'incumbent': copy.deepcopy(incumbent),
-                  'rng': state, 'poll_seed': random.SystemRandom().getrandbits(64), 'result': copy.deepcopy(result)}
+                  'rng': state, 'poll_seed': random.SystemRandom().getrandbits(64), 'result': copy.deepcopy(result),
+                  'primary_results': copy.deepcopy(row.get('primary_results', {})) if row else {}}
         index += 1
         return result
     sim.simulate_election = election
@@ -159,8 +165,15 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
         sim.random = EnvironmentRandom(original_random, sim.ENVIRONMENTS, strength, name or 'Custom environment')
 
     def record(office, key, result):
+        if prepared is not None and latest is not None:
+            for candidate in latest['candidates']:
+                sim.history.setdefault('politicians', {}).setdefault(candidate['name'], copy.deepcopy(candidate))
         original_record(office, key, result)
         seat_id = sim.office_seat_id(office, key)
+        if latest and latest.get('primary_results'):
+            archive = sim.history.setdefault('primary_elections', {}).setdefault(seat_id, [])
+            if not any(r['year'] == sim.current_year for r in archive):
+                archive.append({'year': sim.current_year, 'office': office, 'seat': str(key), 'parties': copy.deepcopy(latest['primary_results'])})
         if capture is not None and latest is not None:
             capture.append({**latest, 'seatId': seat_id, 'seat': str(key)})
         for race in sim.history.get('election_history', {}).get(seat_id, []):
@@ -171,6 +184,8 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
                     race[field] = result[field]
             for field in ('scandals', 'scandal_crossovers', 'ticket_split_crossovers', 'fundraising'):
                 race[field] = result.get(field, {})
+            if latest and latest.get('primary_results'):
+                race['primary_results'] = copy.deepcopy(latest['primary_results'])
             if all(field in race for field in ('democratic_votes', 'republican_votes')):
                 race['total_votes'] = race['democratic_votes'] + race['republican_votes']
             for candidate in race.get('candidates', []):
@@ -194,6 +209,11 @@ def forecast(sim, world_id, rows, environment, scandals):
     polls = []
     try:
         for row in rows:
+            primary_views = {}
+            nominees = row['candidates']
+            if row.get('primary_pools'):
+                import primaries
+                primary_views, nominees = primaries.preview(sim, row, scandals.get(row['seatId'], {}))
             seed = row.get('poll_seed')
             if seed is None:
                 seed = int.from_bytes(hashlib.sha256((row['seatId'] + str(row['candidates'])).encode()).digest()[:8], 'big')
@@ -201,7 +221,7 @@ def forecast(sim, world_id, rows, environment, scandals):
             electorate = 0
             for draw in range(12):
                 random.seed(seed + draw)
-                d, r = copy.deepcopy(row['candidates'])
+                d, r = copy.deepcopy(nominees)
                 result = controlled_election(sim, world_id, d, r, environment, copy.deepcopy(row['incumbent']), row['office'], row['cities'], scandals.get(row['seatId'], {}))
                 support += result['democratic_percent'] / 100
                 electorate = result['democratic_votes'] + result['republican_votes']
@@ -212,10 +232,18 @@ def forecast(sim, world_id, rows, environment, scandals):
             familiarity = sum(c['name'] == (row.get('incumbent') or {}).get('name') for c in row['candidates'])/2
             # Uncertainty belongs to the survey, never to recorded election votes.
             undecided = min(.30, max(.05, .08+.10*(1-abs(2*support-1))+.05*(1-familiarity)+.04*severity-.04*math.log1p(funds/1000)/math.log1p(2_000_000)))
-            poll = sample_poll(support, max(1, min(600, electorate)), seed ^ 0x504F4C4C, undecided)
+            poll_sources = []
+            for index, label in enumerate(('Civic Survey', 'Regional Pulse', 'Electorate Lab')):
+                source_seed = seed ^ (0x504F4C4C+index*7919)
+                house_effect = random.Random(source_seed ^ 17).uniform(-.008, .008)
+                source_poll = sample_poll(min(1, max(0, support+house_effect)), max(1, min((400, 600, 800)[index], electorate)), source_seed, undecided)
+                poll_sources.append({'source': label, 'simulated': True, **source_poll})
+            poll = {key: round(sum(p[key] for p in poll_sources)/3, 1) for key in ('democratic_percent', 'undecided_percent')}
+            poll['republican_percent'] = round(100-poll['democratic_percent']-poll['undecided_percent'], 1)
+            poll.update(margin_of_error=max(p['margin_of_error'] for p in poll_sources), sample_size=sum(p['sample_size'] for p in poll_sources), confidence_level=95)
             polls.append({'seatId': row['seatId'], 'seat': row['seat'], 'office': row['office'],
-                          'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in row['candidates']],
-                          'poll': poll})
+                          'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in nominees],
+                          'poll': poll, 'poll_sources': poll_sources, 'primaries': primary_views, 'primary_done': bool(row.get('primary_done'))})
         return polls
     finally:
         random.setstate(state)

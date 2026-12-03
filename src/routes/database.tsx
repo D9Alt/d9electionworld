@@ -1,3 +1,5 @@
+import { PrimaryResults } from "@/components/PrimaryResults";
+import { displayCityName, displayPersonName, displaySeatLabel } from "@/lib/display-names";
 import { createFileRoute } from "@tanstack/react-router";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { AppNav } from "@/components/AppNav";
@@ -88,13 +90,13 @@ function DatabasePage() {
 
   const filteredOfficeholders = useMemo(() => officeholders.filter((o) =>
     (office === "all" || o.office === office) &&
-    (!query || `${o.name} ${o.seat} ${o.party} ${o.home_city}`.toLowerCase().includes(query)),
+    (!query || `${o.name} ${displayPersonName(o.name)} ${o.seat} ${o.party} ${o.home_city}`.toLowerCase().includes(query)),
   ), [officeholders, office, query]);
 
   const filteredRaces = useMemo(() => allRaces.filter((r) =>
     (office === "all" || r.office === office) &&
     (raceYear === "all" || r.year === Number(raceYear)) &&
-    (!query || `${r.seat} ${r.winner} ${r.candidates.map((c) => c?.name).join(" ")}`.toLowerCase().includes(query)),
+    (!query || `${r.seat} ${r.winner} ${displayPersonName(r.winner)} ${r.candidates.map((c) => c?.name).join(" ")}`.toLowerCase().includes(query)),
   ), [allRaces, office, raceYear, query]);
 
   const filteredCities = useMemo(() => cities
@@ -162,12 +164,12 @@ function DatabasePage() {
                 <tbody>
                   {filteredOfficeholders.slice(page * PAGE, (page + 1) * PAGE).map((o, i) => (
                     <tr key={`${o.seat_id}:${o.name}:${o.start_year}:${i}`} className="border-t transition-colors hover:bg-muted/50">
-                      <td className="p-2"><a className="font-medium hover:underline" href={`/lookup?person=${encodeURIComponent(o.name)}`}>{o.name}</a></td>
+                      <td className="p-2"><a className="font-medium hover:underline" href={`/lookup?person=${encodeURIComponent(o.name)}`} title={o.name}>{displayPersonName(o.name)}</a></td>
                       <td className="p-2 text-muted-foreground">{o.office}</td>
-                      <td className="p-2">{o.seat}</td>
+                      <td className="p-2">{displaySeatLabel(o.seat)}</td>
                       <td className={`p-2 ${partyClass(o.party)}`}>{o.party}</td>
                       <td className="p-2 text-right font-mono">{o.start_year}–{o.end_year ?? "present"}</td>
-                      <td className="p-2 text-muted-foreground">{o.home_city}</td>
+                      <td className="p-2 text-muted-foreground">{displayCityName(o.home_city)}</td>
                     </tr>
                   ))}
                   {!filteredOfficeholders.length && <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">No matches.</td></tr>}
@@ -186,18 +188,18 @@ function DatabasePage() {
                       <td className="p-2 font-mono">{r.year}</td>
                       <td className="p-2">
                         <span className="mr-2 inline-block h-2.5 w-2.5" style={{ background: RATING_VAR[r.rating] }} />
-                        {r.seatId.replace(" | ", " · ")}
+                        {displaySeatLabel(r.seatId)}
                         {r.election_type && r.election_type !== "Regular" && <span className="ml-1 font-mono text-[10px] text-muted-foreground">{r.election_type}</span>}
                       </td>
                       <td className="p-2">
-                        <a className="font-medium hover:underline" href={`/lookup?person=${encodeURIComponent(r.winner ?? "")}`}>{r.winner ?? "—"}</a>{" "}
+                        <a className="font-medium hover:underline" href={`/lookup?person=${encodeURIComponent(r.winner ?? "")}`}>{displayPersonName(r.winner)}</a>{" "}
                         <span className={partyClass(r.winner_party)}>({r.winner_party?.[0] ?? "?"})</span>
                       </td>
                       <td className="p-2 text-right font-mono">{r.margin.toFixed(1)}%</td>
                       <td className="p-2 text-right font-mono text-xs text-muted-foreground">
                         {[...r.candidates].filter((c) => c !== null).sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0))
-                          .map((c) => `${c.name.split(" ").pop()} ${c.percent?.toFixed(1) ?? "—"}% · ${voteCountLabel(candidateVotes(r, c))}`).join(" · ")}
-                        <span className="mt-1 block">Popular vote: {voteCountLabel(popularVoteTotal(r))}</span>
+                          .map((c) => `${displayPersonName(c.name).split(" ").pop()} ${c.percent?.toFixed(1) ?? "—"}% · ${voteCountLabel(candidateVotes(r, c))}`).join(" · ")}
+                        <span className="mt-1 block">Popular vote: {voteCountLabel(popularVoteTotal(r))}</span><PrimaryResults results={r.primary_results}/>
                       </td>
                     </tr>
                   ))}
@@ -223,7 +225,7 @@ function DatabasePage() {
                     return (
                       <tr key={c.city} className="border-t transition-colors hover:bg-muted/50">
                         <td className="p-2 font-medium">
-                          {c.city}
+                          {displayCityName(c.city)}
                           {c.is_state_capital && <span className="ml-2 rounded-sm bg-accent px-1 font-mono text-[10px] font-semibold">CAPITAL</span>}
                           {c.is_federal_capital_district && <span className="ml-2 rounded-sm bg-accent px-1 font-mono text-[10px] font-semibold">FEDERAL DISTRICT</span>}
                         </td>
@@ -257,7 +259,7 @@ function DatabasePage() {
         )}
         <p className="mt-3 text-xs text-muted-foreground">
           {worldDef.id === "florida" && <>Population and boundaries come from your WorldBox save. Registration estimates use a January 2025 reported statewide reference: D 31.33%, R 39.61%, Other 29.06%. Local shares and voting lean are game estimates, not official city records. Other includes no party affiliation and minor-party voters; enrollment assumes 79% adults and 85% adult enrollment. <a className="underline" href="https://dos.fl.gov/elections/data-statistics/voter-registration-statistics/voter-registration-reports/voter-registration-by-party-affiliation" target="_blank" rel="noreferrer">Registration reference</a> </>}
-          {worldDef.id === "florida" ? null : worldDef.id === "alaska" ? "Population and boundaries come from your WorldBox save. Registration uses an October 2024 reported statewide reference: D 12.31%, R 23.96%, Other 63.73%; local shares are game estimates. Other combines nonpartisan, undeclared and minor-party voters. Enrollment assumes 76% adults and 85% adult enrollment. Voting lean is separately estimated. Elections follow this world's shared simulator rules, not Alaska's real top-four or ranked-choice system." : worldDef.id === "pennsylvania" || worldDef.id === "louisiana" ? `Population and boundaries come from your WorldBox save. Registration estimates use ${worldDef.id === "pennsylvania" ? "November 2024 Pennsylvania" : "February 2024 Louisiana"} statewide party proportions, with smoothed local estimates—not official city rolls. Enrollment assumes 78% adults and ${worldDef.id === "pennsylvania" ? "80" : "85"}% adult enrollment. Other includes unaffiliated and minor-party voters; voting lean is separate. Existing saves retain their prior counts until the next simulation.` : worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’spopulation, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
+          {worldDef.id === "florida" ? null : worldDef.id === "alaska" ? "Population and boundaries come from your WorldBox save. Registration uses an October 2024 reported statewide reference: D 12.31%, R 23.96%, Other 63.73%; local shares are game estimates. Other combines nonpartisan, undeclared and minor-party voters. Enrollment assumes 76% adults and 85% adult enrollment. Voting lean is separately estimated. Elections follow this world's shared simulator rules, not Alaska's real top-four or ranked-choice system." : worldDef.id === "pennsylvania" || worldDef.id === "louisiana" ? `Population and boundaries come from your WorldBox save. Registration estimates use ${worldDef.id === "pennsylvania" ? "November 2024 Pennsylvania" : "February 2024 Louisiana"} statewide party proportions, with smoothed local estimates—not official city rolls. Enrollment assumes 78% adults and ${worldDef.id === "pennsylvania" ? "80" : "85"}% adult enrollment. Other includes unaffiliated and minor-party voters; voting lean is separate. Existing saves retain their prior counts until the next simulation.` : worldDef.id === "texas" ? "Texas does not register voters by party. Partisan lean is modeled; enrollment assumes 75% of each city’s population, not an official registration count." : "Partisan lean is each city's modeled Democratic/Republican split derived from its partisan voting index."}
           {worldDef.id === "alaska" && <a className="ml-1 underline" href="https://ballot-access.org/2024/10/03/new-alaska-registration-data-6/" target="_blank" rel="noreferrer">Registration reference</a>}
           {(worldDef.id === "pennsylvania" || worldDef.id === "louisiana") && <a className="ml-1 underline" href={worldDef.id === "pennsylvania" ? "https://www.pa.gov/content/dam/copapwp-pagov/en/dos/resources/voting-and-elections/voting-and-election-statistics/voter-registration-statistics/2024%20Election%20Nov..pdf" : "https://electionstatistics.sos.la.gov/Data/Registration_Statistics/statewide/2024_0201_sta_comb.pdf"} target="_blank" rel="noreferrer">Registration reference</a>}
         </p>
