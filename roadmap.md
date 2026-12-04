@@ -1,5 +1,12 @@
 # Roadmap
 
+## Expanded predictors, candidate reassignment, and Vermont
+- [ ] Add more poll-based predictors and random automatic primary challengers per cycle
+- [ ] Select living active politicians only within valid jurisdictions and remove duplicate race assignments
+- [ ] Remove individual primary candidates; allow user-created zero-candidate parties
+- [ ] Add Vermont from map-15.wbox with independent geography, population and elections
+- [ ] Verify reassignment, uncontested races, Vermont and completed earlier work
+
 ## Primaries, poll sources, and sleek side navigation
 - [ ] Add optional 1–3 candidate party primaries, including unopposed races, with archived results
 - [ ] Provide three independent, clearly simulated poll sources for every upcoming race

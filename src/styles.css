@@ -205,4 +205,5 @@ body:has(.modern-world-nav) main > section { padding-top: 22px; padding-bottom: 
   body:has(.modern-world-nav) { padding-left: 240px; }
   body:has(.modern-world-nav) main { padding: 30px 32px; }
 }
-.mobile-side-menu { inset: 0 auto 0 0; top: 0; left: 0; transform: none; width: min(290px, 90%); height: 100dvh; max-width: none; border-radius: 0; padding: 28px 20px; display: flex; flex-direction: column; gap: 0; }
+.mobile-side-menu { inset: 0 auto 0 0; top: 0; left: 0; transform: none; translate: none; width: min(290px, 90%); height: 100dvh; max-width: none; border-radius: 0; padding: 28px 20px; display: flex; flex-direction: column; gap: 0; }
+.world-dialog { translate: none; }
