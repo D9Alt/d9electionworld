@@ -94,6 +94,7 @@ def _prepare_cycle(environment, environment_name):
         with contextlib.redirect_stdout(io.StringIO()):
             election_controls.run(${world.moduleName}, lambda: ${world.moduleName}.main("ideology-and-elections"), environment, environment_name, "${world.id}", capture=rows)
         primaries.create_pools(${world.moduleName}, rows)
+        primaries.eligible_people(${world.moduleName}, rows, json.load(open("${history}")))
         _prepared_rows = rows
         return json.dumps(election_controls.forecast(${world.moduleName}, "${world.id}", rows, environment, {}))
     finally:
@@ -171,7 +172,8 @@ export type ScandalSettings = Record<string, Record<string, CandidateScandal>>;
 export interface SimulatedPoll { democratic_percent: number; republican_percent: number; undecided_percent: number; margin_of_error: number; sample_size: number; confidence_level: number }
 export interface PrimaryView {
   candidates: SandboxCandidate[]; pool: SandboxCandidate[]; unopposed: boolean;
-  result: { winner: string; total_votes: number; candidates: (SandboxCandidate & { votes: number })[] } | null;
+  eligible: SandboxCandidate[];
+  result: { winner: string | null; total_votes: number; candidates: (SandboxCandidate & { votes: number })[] } | null;
   poll_sources: { source: string; simulated: boolean; candidates: { name: string; percent: number }[]; undecided_percent: number; sample_size: number; margin_of_error: number }[];
 }
 export interface UpcomingMatchup {
@@ -180,6 +182,15 @@ export interface UpcomingMatchup {
   poll_sources: (SimulatedPoll & { source: string; simulated: boolean })[];
   primaries: Record<string, PrimaryView>;
   primary_done: boolean;
+  previous_party: string | null;
+}
+
+export async function reassignPolitician(world: WorldDef, environment: NextEnvironment, campaigns: ScandalSettings, seatId: string, party: string, name: string): Promise<{ campaigns: ScandalSettings; rows: UpcomingMatchup[] }> {
+  const py = await loadSimulator(world);
+  py.FS.writeFile(`${DIR}/reassign.json`, JSON.stringify({ environment, campaigns, seatId, party, name }));
+  return JSON.parse(py.runPython(`_reassign = json.load(open("${DIR}/reassign.json"))
+_campaigns = primaries.reassign(${world.moduleName}, _prepared_rows, _reassign["campaigns"], _reassign["seatId"], _reassign["party"], _reassign["name"])
+json.dumps({"campaigns": _campaigns, "rows": election_controls.forecast(${world.moduleName}, "${world.id}", _prepared_rows, _reassign["environment"]["strength"], _campaigns)})`) as string);
 }
 
 export async function runPrimaries(world: WorldDef, environment: NextEnvironment, campaigns: ScandalSettings): Promise<UpcomingMatchup[]> {

@@ -4,6 +4,11 @@ import math
 import random
 
 
+def automatic_count(seed):
+    draw = random.Random(seed).random()
+    return 1 if draw < .55 else 2 if draw < .90 else 3
+
+
 def create_pools(sim, rows):
     state = random.getstate()
     history = sim.history
@@ -25,6 +30,7 @@ def create_pools(sim, rows):
                     sim.history.setdefault('politicians', {})[candidate['name']] = copy.deepcopy(candidate)
                 pools[base['party']] = candidates
             row['primary_pools'] = pools
+            row['primary_defaults'] = {party: automatic_count(row['poll_seed'] ^ (0x444546+index*7919)) for index, party in enumerate(('Democrat', 'Republican'))}
             row['primary_done'] = False
     finally:
         sim.history = history
@@ -34,9 +40,9 @@ def create_pools(sim, rows):
 
 def roster(row, settings, party):
     supplied = settings.get(party, {}).get('primary_candidates')
-    candidates = copy.deepcopy(supplied if supplied is not None else row['primary_pools'][party][:1])
-    if not 1 <= len(candidates) <= 3:
-        raise ValueError('Each party primary must have 1–3 candidates')
+    candidates = copy.deepcopy(supplied if supplied is not None else row['primary_pools'][party][:row.get('primary_defaults', {}).get(party, 1)])
+    if not 0 <= len(candidates) <= 3:
+        raise ValueError('Each party primary allows at most three candidates; empty fields require explicit removal')
     from election_controls import validate_fundraising, validate_scandal
     for candidate in candidates:
         if not isinstance(candidate.get('name'), str) or not candidate['name'].strip():
@@ -91,6 +97,10 @@ def preview(sim, row, settings):
     nominees = []
     for index, party in enumerate(('Democrat', 'Republican')):
         candidates = roster(row, settings, party)
+        if not candidates:
+            views[party] = {'candidates': [], 'pool': row['primary_pools'][party], 'poll_sources': [], 'unopposed': False, 'result': row.get('primary_results', {}).get(party), 'eligible': row.get('eligible', {}).get(party, [])}
+            nominees.append(None)
+            continue
         probabilities = support(row, candidates)
         sources = []
         for source, label in enumerate(('Civic Survey', 'Regional Pulse', 'Electorate Lab')):
@@ -98,7 +108,7 @@ def preview(sim, row, settings):
             sources.append({'source': label, 'simulated': True, **survey(candidates, probabilities, n, row['poll_seed'] ^ (index*100+source+0x50504F4C))})
         result = row.get('primary_results', {}).get(party)
         views[party] = {'candidates': candidates, 'pool': row['primary_pools'][party], 'poll_sources': sources,
-                        'unopposed': len(candidates)==1, 'result': result}
+                        'unopposed': len(candidates)==1, 'result': result, 'eligible': row.get('eligible', {}).get(party, [])}
         nominees.append(copy.deepcopy(row['candidates'][index] if row.get('primary_done') else candidates[max(range(len(candidates)), key=lambda i: probabilities[i])]))
     return views, nominees
 
@@ -111,6 +121,10 @@ def resolve(sim, rows, campaigns):
         nominees = []
         for index, party in enumerate(('Democrat', 'Republican')):
             candidates = roster(row, campaigns.get(row['seatId'], {}), party)
+            if not candidates:
+                nominees.append(None)
+                results[party] = {'party': party, 'winner': None, 'unopposed': False, 'total_votes': 0, 'candidates': [], 'no_candidate': True}
+                continue
             probabilities = support(row, candidates)
             n = electorate(sim, row, party) if len(candidates)>1 else 0
             rng = random.Random(row['primary_seed']+index)
@@ -130,3 +144,52 @@ def resolve(sim, rows, campaigns):
         row['primary_results'] = results
         row['candidates'] = nominees
         row['primary_done'] = True
+
+
+def eligible_people(sim, rows, source):
+    people = dict(source.get('politicians', {}))
+    for key in ('representatives', 'governors', 'senators'):
+        for person in source.get(key, {}).values():
+            if isinstance(person, dict) and person.get('name'):
+                people[person['name']] = {**people.get(person['name'], {}), **person}
+    for key in ('president', 'vice_president'):
+        person = source.get(key)
+        if isinstance(person, dict) and person.get('name'):
+            people[person['name']] = {**people.get(person['name'], {}), **person}
+    for row in rows:
+        state = sim.CITY_TO_STATE.get((row['cities'] or list(sim.CITY_TO_STATE))[0])
+        row['eligible'] = {party: [] for party in ('Democrat', 'Republican')}
+        for name, person in people.items():
+            if person.get('death_year') is not None or person.get('dead') or person.get('alive') is False or person.get('retired') or str(person.get('career_status', '')).lower() in {'dead', 'deceased', 'retired', 'inactive'}:
+                continue
+            if sim.term_limit_reached(person, row['office']):
+                continue
+            if row['office']=='Representative' and person.get('home_city') not in row['cities']:
+                continue
+            if row['office'] in ('Governor', 'Senator') and person.get('home_state') != state:
+                continue
+            party = person.get('party')
+            if party in row['eligible']:
+                row['eligible'][party].append({**copy.deepcopy(person), 'name': name, 'quality': person.get('quality', 50), 'home_city': person.get('home_city', ''), 'culture': person.get('culture', 'Standard')})
+
+
+def reassign(sim, rows, campaigns, seat_id, party, name):
+    target = next((r for r in rows if r['seatId']==seat_id), None)
+    if not target or any(r.get('primary_done') for r in rows):
+        raise ValueError('Reassignment requires an editable prepared election')
+    person = next((p for p in target.get('eligible', {}).get(party, []) if p['name']==name), None)
+    if not person:
+        raise ValueError('Politician must be living, active, and eligible in this jurisdiction')
+    updated = copy.deepcopy(campaigns)
+    for row in rows:
+        for side in ('Democrat', 'Republican'):
+            existing = roster(row, updated.get(row['seatId'], {}), side)
+            filtered = [c for c in existing if c['name']!=name]
+            if len(filtered)!=len(existing):
+                updated.setdefault(row['seatId'], {}).setdefault(side, {}).update(primary_candidates=filtered)
+    candidates = roster(target, updated.get(seat_id, {}), party)
+    if len(candidates)>=3:
+        candidates.pop()
+    candidates.append(copy.deepcopy(person))
+    updated.setdefault(seat_id, {}).setdefault(party, {}).update(primary_candidates=candidates)
+    return updated

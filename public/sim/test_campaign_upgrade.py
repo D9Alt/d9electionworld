@@ -27,7 +27,8 @@ class CampaignUpgradeTests(unittest.TestCase):
         for count in (1, 2, 3):
             candidates = row['primary_pools']['Democrat'][:count]
             self.assertEqual(len(primaries.roster(row, {'Democrat': {'primary_candidates': candidates}}, 'Democrat')), count)
-        for candidates in ([], row['primary_pools']['Democrat']+[{'name': 'Fourth'}]):
+        self.assertEqual(primaries.roster(row, {'Democrat': {'primary_candidates': []}}, 'Democrat'), [])
+        for candidates in (row['primary_pools']['Democrat']+[{'name': 'Fourth'}],):
             with self.assertRaises(ValueError):
                 primaries.roster(row, {'Democrat': {'primary_candidates': candidates}}, 'Democrat')
 
@@ -39,6 +40,43 @@ class CampaignUpgradeTests(unittest.TestCase):
         self.assertEqual(row['primary_results']['Democrat']['winner'], 'Democrat Candidate 0')
         self.assertTrue(row['primary_results']['Democrat']['unopposed'])
         self.assertEqual(row['primary_results']['Democrat']['total_votes'], 0)
+
+    def test_automatic_challengers_are_random_but_never_empty(self):
+        counts = {primaries.automatic_count(seed) for seed in range(100)}
+        self.assertEqual(counts, {1, 2, 3})
+
+    def test_empty_party_is_only_explicit_and_general_race_is_uncontested(self):
+        sim = importlib.import_module('Wyoming_Simulator')
+        row = self.primary_row()
+        primaries.resolve(sim, [row], {row['seatId']: {'Republican': {'primary_candidates': []}}})
+        self.assertIsNone(row['candidates'][1])
+        result = controls.controlled_election(sim, 'wyoming', *row['candidates'], 0, cities=['Cody'])
+        self.assertEqual(result['winner_party'], 'Democrat')
+        self.assertEqual(result['republican_votes'], 0)
+        self.assertEqual(result['election_type'], 'Uncontested')
+        random.seed(1)
+        contested = controls.controlled_election(sim, 'wyoming', row['primary_pools']['Democrat'][0], row['primary_pools']['Republican'][0], 0, cities=['Cody'])
+        self.assertFalse(set(contested) - set(result))
+
+    def test_active_jurisdiction_eligibility_and_reassignment(self):
+        sim = importlib.import_module('Wyoming_Simulator')
+        row = self.primary_row()
+        source = {'politicians': {
+            'Local': {'name': 'Local', 'party': 'Democrat', 'home_city': 'Cody', 'home_state': sim.CITY_TO_STATE['Cody'], 'quality': 75},
+            'Outside': {'name': 'Outside', 'party': 'Democrat', 'home_city': 'Laramie', 'home_state': sim.CITY_TO_STATE['Laramie']},
+            'Dead': {'name': 'Dead', 'party': 'Democrat', 'home_city': 'Cody', 'death_year': 2024},
+            'Retired': {'name': 'Retired', 'party': 'Democrat', 'home_city': 'Cody', 'retired': True}}}
+        second = self.primary_row()
+        second['seatId'] = 'Governor | '+sim.CITY_TO_STATE['Cody']
+        second['office'] = 'Governor'
+        primaries.eligible_people(sim, [row, second], source)
+        self.assertEqual([p['name'] for p in row['eligible']['Democrat']], ['Local'])
+        campaign = {second['seatId']: {'Democrat': {'primary_candidates': [source['politicians']['Local']]}}}
+        updated = primaries.reassign(sim, [row, second], campaign, row['seatId'], 'Democrat', 'Local')
+        self.assertEqual(updated[second['seatId']]['Democrat']['primary_candidates'], [])
+        self.assertIn('Local', [c['name'] for c in updated[row['seatId']]['Democrat']['primary_candidates']])
+        with self.assertRaises(ValueError):
+            primaries.reassign(sim, [row], {}, row['seatId'], 'Democrat', 'Dead')
 
     def test_contested_primary_counts_votes_and_does_not_replay_poll_rng(self):
         sim = importlib.import_module('Wyoming_Simulator')

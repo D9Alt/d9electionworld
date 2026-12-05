@@ -14,7 +14,7 @@ import {
   OFFICES, cityRaceMap, electionYears, isValidHistory, racesFor,
   type History, type Office,
 } from "@/lib/elections";
-import { runCycle, previewEnvironment, prepareElection, forecastElection, runPrimaries, type NextEnvironment, type UpcomingMatchup, type ScandalSettings } from "@/lib/pyodide-sim";
+import { runCycle, previewEnvironment, prepareElection, forecastElection, runPrimaries, reassignPolitician, type NextEnvironment, type UpcomingMatchup, type ScandalSettings } from "@/lib/pyodide-sim";
 import { UpcomingElection } from "@/components/UpcomingElection";
 import { VotingReferences } from "@/components/VotingReferences";
 import { Slider } from "@/components/ui/slider";
@@ -31,10 +31,10 @@ import { Download, Upload, Trash2, Play, Vote, SlidersHorizontal } from "lucide-
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Election World — Eighteen Worlds & Live Polling" },
-      { name: "description", content: "Simulate elections across eighteen worlds, including Tennessee, West Virginia, Wyoming, Maine and New Jersey, with polling, editable environments, popular votes and guest access." },
-      { property: "og:title", content: "Election World — Eighteen Worlds & Live Polling" },
-      { property: "og:description", content: "Election maps, complete political records and customizable elections across eighteen worlds, with simulated polling and account-free guest play." },
+      { title: "Election World — Nineteen Worlds & Live Polling" },
+      { name: "description", content: "Simulate elections across nineteen worlds, including Tennessee, West Virginia, Wyoming, Maine and New Jersey, with polling, editable environments, popular votes and guest access." },
+      { property: "og:title", content: "Election World — Nineteen Worlds & Live Polling" },
+      { property: "og:description", content: "Election maps, complete political records and customizable elections across nineteen worlds, with simulated polling and account-free guest play." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -195,7 +195,7 @@ function Index() {
       <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-background px-6 text-center">
         <div className="flex h-64 w-full max-w-sm items-center justify-center overflow-hidden animate-in fade-in duration-500">{signInWorld && <div className="w-56"><RegionMap world={signInWorld} cityRaces={{}} selected={null} onSelect={() => {}} /></div>}</div>
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <p className="eyebrow">Eighteen worlds · endless elections</p>
+          <p className="eyebrow">Nineteen worlds · endless elections</p>
           <h1 className="mt-2 font-display text-5xl font-extrabold">Election World</h1>
           <p className="mx-auto mt-3 max-w-md text-muted-foreground">Your worlds. Their political future.</p>
         </div>
@@ -252,7 +252,7 @@ function Index() {
           {worldDef.id === "south-carolina" && <p className="mt-3 text-xs text-muted-foreground">President and governors: no term limits.</p>}
         </section>}
         {worldDef.id !== "norcal" && mode === "standard" && <VotingReferences/>}
-        {mode === "standard" && upcoming.length > 0 && <UpcomingElection rows={upcoming} scandals={scandals} year={nextYear} updating={forecastBusy} disabled={!!busy} onChange={(seatId, party, scandal) => setScandals((current) => ({ ...current, [seatId]: { ...current[seatId], [party]: scandal } }))}/>}
+        {mode === "standard" && upcoming.length > 0 && <UpcomingElection rows={upcoming} scandals={scandals} onAssign={async (seatId, party, name) => { if (!nextEnvironment) return; setBusy("Moving candidate…"); try { const out = await reassignPolitician(worldDef, nextEnvironment, scandals, seatId, party, name); setScandals(out.campaigns); setUpcoming(out.rows); } catch (e) { toast.error(e instanceof Error ? e.message.split("\n").at(-1) : "Could not move politician"); } finally { setBusy(null); } }} year={nextYear} updating={forecastBusy} disabled={!!busy} onChange={(seatId, party, scandal) => setScandals((current) => ({ ...current, [seatId]: { ...current[seatId], [party]: scandal } }))}/>}
 
         {mode === "sandbox" ? <Sandbox key={worldDef.id} history={history}/> : !history ? (
           <section className="py-20 text-center">

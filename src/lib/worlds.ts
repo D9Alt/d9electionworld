@@ -1,3 +1,4 @@
+import { CITY_PATHS as VT_PATHS, STATES as VT_STATES } from "./vermont-geo";
 // Registry of playable worlds. Each world runs its own original Python simulator
 // unchanged in the browser and keeps its own compressed seed assets + save file.
 import { CITY_PATHS as NORCAL_PATHS, STATES as NORCAL_STATES } from "./norcal-geo";
@@ -214,6 +215,7 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     historyName: "NewJersey.json", dataBase: "/data/new-jersey", viewBox: "0 0 47 87",
     paths: NJ_PATHS, states: NJ_STATES, pviParty: "Republican", firstYear: 2026,
   },
+  { id: "vermont", name: "Republic of Vermont", shortName: "Vermont", simFile: "/sim/Vermont_Simulator.py", moduleName: "vermont_sim", historyName: "Vermont.json", dataBase: "/data/vermont", viewBox: "0 0 56 80", paths: VT_PATHS, states: VT_STATES, pviParty: "Republican", firstYear: 2026 },
 ];
 
 export const DEFAULT_WORLD = WORLDS[0];

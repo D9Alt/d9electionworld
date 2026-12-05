@@ -39,6 +39,22 @@ def ticket_split_rate(world_id, candidate, opponent, city_lean):
 
 def controlled_election(sim, world_id, democrat, republican, environment, incumbent=None,
                         office='Representative', cities=None, scandals=None):
+    if democrat is None or republican is None:
+        candidate = democrat or republican
+        # Same fields the original engines return, so their own reporting works.
+        electorate = [sim.create_registered_voters(city) for city in (cities or list(sim.CITY_TO_STATE))]
+        registered = {k: sum(row.get(k, 0) for row in electorate) for k in ('registered_democrats', 'registered_republicans', 'independents')}
+        total = round(.60*sum(registered.values())) if candidate else 0
+        d_votes = total if democrat else 0
+        r_votes = total if republican else 0
+        return {'democrat': democrat, 'republican': republican, 'winner': candidate,
+                'winner_party': candidate['party'] if candidate else None, 'democratic_votes': d_votes, 'republican_votes': r_votes,
+                'democratic_percent': 100 if democrat else 0, 'republican_percent': 100 if republican else 0,
+                'margin': 100 if candidate else 0, 'original_democratic': registered['registered_democrats'],
+                'original_republican': registered['registered_republicans'], 'original_independent': registered['independents'],
+                'scandals': copy.deepcopy(scandals or {}), 'scandal_crossovers': {}, 'ticket_split_crossovers': {},
+                'fundraising': {p: validate_fundraising((scandals or {}).get(p, {}).get('fundraising', 0)) for p in ('Democrat', 'Republican')},
+                'election_type': 'Uncontested' if candidate else 'No candidates'}
     original = sim.create_registered_voters
     scandals = scandals or {}
     severity = {party: validate_scandal(scandals.get(party, {}).get('severity', 0)) for party in ('Democrat', 'Republican')}
@@ -134,6 +150,22 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
     original_random = sim.random
     original_record = sim.record_election
     original_election = sim.simulate_election
+    original_print_candidate = getattr(sim, 'print_candidate', None)
+    original_print_race = getattr(sim, 'print_race', None)
+    if original_print_candidate:
+        def print_candidate(candidate, *args, **kwargs):
+            if candidate is None:
+                print('No candidate fielded')
+                return
+            return original_print_candidate(candidate, *args, **kwargs)
+        sim.print_candidate = print_candidate
+    if original_print_race:
+        def print_race(title, result, *args, **kwargs):
+            if result.get('winner') is None:
+                print(title, '— no candidates; office vacant')
+                return
+            return original_print_race(title, result, *args, **kwargs)
+        sim.print_race = print_race
     index = 0
     latest = None
     def election(democrat, republican, env, incumbent=None, office='Representative', cities=None):
@@ -144,7 +176,7 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
                 raise ValueError('Upcoming matchups changed; prepare the election again')
             democrat = copy.deepcopy(row['candidates'][0])
             republican = copy.deepcopy(row['candidates'][1])
-            if incumbent and incumbent.get('name') not in {democrat['name'], republican['name']}:
+            if incumbent and incumbent.get('name') not in {c['name'] for c in (democrat, republican) if c}:
                 incumbent = None
         pair = [copy.deepcopy(democrat), copy.deepcopy(republican)]
         state = original_random.getstate()
@@ -167,9 +199,19 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
     def record(office, key, result):
         if prepared is not None and latest is not None:
             for candidate in latest['candidates']:
-                sim.history.setdefault('politicians', {}).setdefault(candidate['name'], copy.deepcopy(candidate))
+                if candidate:
+                    sim.history.setdefault('politicians', {}).setdefault(candidate['name'], copy.deepcopy(candidate))
         original_record(office, key, result)
         seat_id = sim.office_seat_id(office, key)
+        if result.get('election_type')=='No candidates':
+            store_key = {'Representative': 'representatives', 'Governor': 'governors', 'Senator': 'senators'}.get(office)
+            if store_key:
+                sim.history.get(store_key, {}).pop(key, None)
+            elif office=='President':
+                sim.history['president'] = None
+            for tenure in sim.history.get('seat_history', {}).get(seat_id, []):
+                if tenure.get('end_year') is None:
+                    tenure['end_year'] = sim.current_year
         if latest and latest.get('primary_results'):
             archive = sim.history.setdefault('primary_elections', {}).setdefault(seat_id, [])
             if not any(r['year'] == sim.current_year for r in archive):
@@ -201,6 +243,10 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
         sim.random = original_random
         sim.record_election = original_record
         sim.simulate_election = original_election
+        if original_print_candidate:
+            sim.print_candidate = original_print_candidate
+        if original_print_race:
+            sim.print_race = original_print_race
 
 
 def forecast(sim, world_id, rows, environment, scandals):
@@ -229,7 +275,7 @@ def forecast(sim, world_id, rows, environment, scandals):
             campaign = scandals.get(row['seatId'], {})
             severity = sum(validate_scandal(campaign.get(p, {}).get('severity', 0)) for p in ('Democrat', 'Republican'))/200
             funds = sum(validate_fundraising(campaign.get(p, {}).get('fundraising', 0)) for p in ('Democrat', 'Republican'))
-            familiarity = sum(c['name'] == (row.get('incumbent') or {}).get('name') for c in row['candidates'])/2
+            familiarity = sum(c['name'] == (row.get('incumbent') or {}).get('name') for c in row['candidates'] if c)/2
             # Uncertainty belongs to the survey, never to recorded election votes.
             undecided = min(.30, max(.05, .08+.10*(1-abs(2*support-1))+.05*(1-familiarity)+.04*severity-.04*math.log1p(funds/1000)/math.log1p(2_000_000)))
             poll_sources = []
@@ -237,12 +283,19 @@ def forecast(sim, world_id, rows, environment, scandals):
                 source_seed = seed ^ (0x504F4C4C+index*7919)
                 house_effect = random.Random(source_seed ^ 17).uniform(-.008, .008)
                 source_poll = sample_poll(min(1, max(0, support+house_effect)), max(1, min((400, 600, 800)[index], electorate)), source_seed, undecided)
+                if nominees[0] is None and nominees[1] is None:
+                    source_poll.update(democratic_percent=0, republican_percent=0, undecided_percent=100)
+                elif nominees[0] is None:
+                    source_poll.update(democratic_percent=0, republican_percent=round(100-source_poll['undecided_percent'], 1))
+                elif nominees[1] is None:
+                    source_poll.update(republican_percent=0, democratic_percent=round(100-source_poll['undecided_percent'], 1))
                 poll_sources.append({'source': label, 'simulated': True, **source_poll})
             poll = {key: round(sum(p[key] for p in poll_sources)/3, 1) for key in ('democratic_percent', 'undecided_percent')}
             poll['republican_percent'] = round(100-poll['democratic_percent']-poll['undecided_percent'], 1)
             poll.update(margin_of_error=max(p['margin_of_error'] for p in poll_sources), sample_size=sum(p['sample_size'] for p in poll_sources), confidence_level=95)
             polls.append({'seatId': row['seatId'], 'seat': row['seat'], 'office': row['office'],
-                          'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in nominees],
+                          'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in nominees if c],
+                          'previous_party': (row.get('incumbent') or {}).get('party') or row.get('previous_party'),
                           'poll': poll, 'poll_sources': poll_sources, 'primaries': primary_views, 'primary_done': bool(row.get('primary_done'))})
         return polls
     finally:

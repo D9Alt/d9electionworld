@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('builder', ROOT/'scripts/build-voting-references.py')
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
-CODES = dict(zip(builder.WORLDS, 'in tx pa la ak fl az ca co nd ks sc tn wv wy me nj'.split()))
+CODES = dict(zip(builder.WORLDS, 'in tx pa la ak fl az ca co nd ks sc tn wv wy me nj vt'.split()))
 WY_PARTY_SOURCE = 'https://sos.wyo.gov/Elections/Docs/2022/Results/General/2022_General_Statewide_Candidates_Summary.pdf'
 
 
@@ -127,13 +127,16 @@ def shares(rows):
              'republican_share': 100*r/(d+r)} for office, (d, r) in sorted(offices.items()) if d > 0 and r > 0]
 
 
-def compile_observations(directory):
+def compile_observations(directory, selected=None):
     geography = list(csv.DictReader(open('/tmp/us-cities.csv')))
     places = collections.defaultdict(set)
     for r in geography:
         places[(r['STATE_NAME'], builder.normalized(r['CITY']))].add(builder.normalized(r['COUNTY']))
-    observations = {}
+    dest = ROOT/'scripts/data/voting-observations.json.gz'
+    observations = json.loads(gzip.decompress(dest.read_bytes())) if selected and dest.exists() else {}
     for world, (state, _) in builder.WORLDS.items():
+        if selected and world != selected:
+            continue
         code = CODES[world]
         years = {y: read_rows(directory, code, y) for y in (2022, 2024, 2026)}
         # Alaska's 2024 numeric precinct IDs reuse 2022 district/precinct IDs.
@@ -163,7 +166,7 @@ def compile_observations(directory):
                 for r in rows:
                     if county and code != 'ak' and builder.normalized(r['county_name'].removesuffix(' COUNTY').removesuffix(' PARISH')) != county:
                         continue
-                    label = r['jurisdiction_name'] if code == 'me' else r['precinct']
+                    label = r['jurisdiction_name'] if code in ('me', 'vt') else r['precinct']
                     if code == 'ak' and year == 2024:
                         m = re.fullmatch(r'(\d+)-(\d+)', label)
                         label = ak_names.get((int(m[1]), int(m[2])), '') if m else ''
@@ -172,7 +175,7 @@ def compile_observations(directory):
                 local = shares(local_rows)
                 fallback_share = sum(r['republican_share'] for r in fallback)/len(fallback)
                 local_share = sum(r['republican_share'] for r in local)/len(local) if local else None
-                scope = 'municipality' if local and code in ('me', 'nj') else 'named precinct proxy' if local else 'county' if shares(county_rows) else 'statewide fallback'
+                scope = 'municipality' if local and code in ('me', 'nj', 'vt') else 'named precinct proxy' if local else 'county' if shares(county_rows) else 'statewide fallback'
                 weight = 1 if scope == 'municipality' else .75 if local else 0
                 effective = weight*local_share+(1-weight)*fallback_share if local_share is not None else fallback_share
                 source_path = f'individual_states/{year}-{code}-local-precinct-general.zip' if year == 2022 else f'individual_states/{code}24.zip' if year == 2024 else f'individual_states/{code}26.parquet'
@@ -188,4 +191,4 @@ def compile_observations(directory):
 
 
 if __name__ == '__main__':
-    compile_observations(Path(sys.argv[1]))
+    compile_observations(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else None)

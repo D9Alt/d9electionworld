@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Expanded predictors, candidate reassignment, and Vermont
+- [ ] Mark predictions as (flip) when projected party differs from current seat party
 - [ ] Add more poll-based predictors and random automatic primary challengers per cycle
 - [ ] Select living active politicians only within valid jurisdictions and remove duplicate race assignments
 - [ ] Remove individual primary candidates; allow user-created zero-candidate parties
