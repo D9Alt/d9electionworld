@@ -29,7 +29,7 @@ def _isolated(sim, source, action):
     rng = random.getstate()
     try:
         sim.history = sim.default_history()
-        for key in ['politicians', 'representatives', 'governors', 'senators', 'president', 'vice_president', 'election_history', 'seat_history']:
+        for key in ['politicians', 'representatives', 'governors', 'senators', 'president', 'vice_president', 'attorney_general', 'election_history', 'seat_history']:
             if key in source:
                 sim.history[key] = copy.deepcopy(source[key])
         sim.current_year = source.get('year', sim.STARTING_YEAR)
@@ -44,6 +44,8 @@ def _isolated(sim, source, action):
 def _current_incumbent(source, office, seat):
     if office == 'President':
         incumbent = source.get('president')
+    elif office == 'Attorney General':
+        incumbent = source.get('attorney_general')
     else:
         key = {'Representative': 'representatives', 'Governor': 'governors', 'Senator': 'senators'}[office]
         incumbent = source.get(key, {}).get(seat)
@@ -67,6 +69,7 @@ def create_roster(sim, world_id, source, seed=1):
         for state, seat in senate_seats:
             seats.append(('Senator', state + ' | Seat ' + str(seat), state, list(sim.CITY_DATA[state])))
         seats.append(('President', 'Nationwide', None, list(sim.CITY_TO_STATE)))
+        seats.append(('Attorney General', 'Nationwide', None, list(sim.CITY_TO_STATE)))
         roster = []
         for office, seat, state, cities in seats:
             incumbent = _current_incumbent(source, office, seat)

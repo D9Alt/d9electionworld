@@ -24,11 +24,14 @@ WORLDS = {'indiana': ('Indiana', 'Indiana_Simulator'), 'texas': ('Texas', 'Texas
           'kansas': ('Kansas', 'Kansas_Simulator'), 'south-carolina': ('South Carolina', 'SouthCarolina_Simulator'),
           'tennessee': ('Tennessee', 'Tennessee_Simulator'), 'west-virginia': ('West Virginia', 'WestVirginia_Simulator'),
           'wyoming': ('Wyoming', 'Wyoming_Simulator'), 'maine': ('Maine', 'Maine_Simulator'),
-          'new-jersey': ('New Jersey', 'NewJersey_Simulator'), 'vermont': ('Vermont', 'Vermont_Simulator')}
+          'new-jersey': ('New Jersey', 'NewJersey_Simulator'), 'vermont': ('Vermont', 'Vermont_Simulator'),
+          'michigan': ('Michigan', 'Michigan_Simulator'), 'georgia': ('Georgia', 'Georgia_Simulator'),
+          'southern-california': ('California', 'SouthernCalifornia_Simulator')}
 # Transparent spelling corrections and known county assignments; no fuzzy matching.
 ALIASES = {'pennsylvania': {'Wilkes-Barre': 'Wilkes Barre', 'St. Marys': 'Saint Marys'},
            'colorado': {'Cañon City': 'Canon City'}, 'kansas': {'Atchinson': 'Atchison'},
-           'south-carolina': {'St Helena Island': 'Saint Helena Island'}}
+           'south-carolina': {'St Helena Island': 'Saint Helena Island'},
+           'michigan': {'Sault Ste. Marie': 'Sault Sainte Marie'}, 'georgia': {'St. Marys': 'Saint Marys'}}
 COUNTIES = {'florida': {'Ferry Pass': 'Escambia', 'Wright': 'Okaloosa', 'Miramar': 'Broward'},
             'colorado': {'Thornton': 'Adams', 'Cimarron Hills': 'El Paso'},
             'arizona': {'Havasupai': 'Coconino', 'Grand Canyon Village': 'Coconino'},

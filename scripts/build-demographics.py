@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path('/tmp/demographics')
 WHITE_WORLDS = {'norcal', 'kansas', 'wyoming', 'colorado', 'indiana', 'pennsylvania', 'west-virginia'}
 CODES = {'texas': '48', 'central-california': '06', 'florida': '12', 'alaska': '02',
-         'arizona': '04', 'louisiana': '22', 'south-carolina': '45', 'tennessee': '47', 'maine': '23', 'new-jersey': '34', 'vermont': '50'}
+         'arizona': '04', 'louisiana': '22', 'south-carolina': '45', 'tennessee': '47', 'maine': '23', 'new-jersey': '34', 'vermont': '50', 'michigan': '26', 'georgia': '13', 'southern-california': '06'}
 RACES = ['White', 'Black', 'Native American', 'Asian', 'Pacific Islander', 'Other race', 'Multiracial']
 spec = importlib.util.spec_from_file_location('voting_builder', ROOT/'scripts/build-voting-references.py')
 builder = importlib.util.module_from_spec(spec)

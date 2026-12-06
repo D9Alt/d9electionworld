@@ -1,3 +1,6 @@
+import { CITY_PATHS as MI_PATHS, STATES as MI_STATES } from "./michigan-geo";
+import { CITY_PATHS as GA_PATHS, STATES as GA_STATES } from "./georgia-geo";
+import { CITY_PATHS as SC2_PATHS, STATES as SC2_STATES } from "./southern-california-geo";
 import { CITY_PATHS as VT_PATHS, STATES as VT_STATES } from "./vermont-geo";
 // Registry of playable worlds. Each world runs its own original Python simulator
 // unchanged in the browser and keeps its own compressed seed assets + save file.
@@ -216,6 +219,9 @@ export const WORLDS: [WorldDef, ...WorldDef[]] = [
     paths: NJ_PATHS, states: NJ_STATES, pviParty: "Republican", firstYear: 2026,
   },
   { id: "vermont", name: "Republic of Vermont", shortName: "Vermont", simFile: "/sim/Vermont_Simulator.py", moduleName: "vermont_sim", historyName: "Vermont.json", dataBase: "/data/vermont", viewBox: "0 0 56 80", paths: VT_PATHS, states: VT_STATES, pviParty: "Republican", firstYear: 2026 },
+  { id: "michigan", name: "Republic of Michigan", shortName: "Michigan", simFile: "/sim/Michigan_Simulator.py", moduleName: "michigan_sim", historyName: "Michigan.json", dataBase: "/data/michigan", viewBox: "0 0 60 63", paths: MI_PATHS, states: MI_STATES, pviParty: "Republican", firstYear: 2026 },
+  { id: "georgia", name: "Republic of Georgia", shortName: "Georgia", simFile: "/sim/Georgia_Simulator.py", moduleName: "georgia_sim", historyName: "Georgia.json", dataBase: "/data/georgia", viewBox: "0 0 53 72", paths: GA_PATHS, states: GA_STATES, pviParty: "Republican", firstYear: 2026 },
+  { id: "southern-california", name: "Republic of Southern California", shortName: "Southern California", simFile: "/sim/SouthernCalifornia_Simulator.py", moduleName: "southern_california_sim", historyName: "SouthernCalifornia.json", dataBase: "/data/southern-california", viewBox: "0 0 64 64", paths: SC2_PATHS, states: SC2_STATES, pviParty: "Republican", firstYear: 2026 },
 ];
 
 export const DEFAULT_WORLD = WORLDS[0];

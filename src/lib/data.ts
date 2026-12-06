@@ -131,6 +131,7 @@ export interface PoliticalData {
   senators: Record<string, CurrentOfficer>;
   president: CurrentOfficer;
   vice_president: CurrentOfficer;
+  attorney_general?: CurrentOfficer | null;
 }
 
 export interface VotingReference {

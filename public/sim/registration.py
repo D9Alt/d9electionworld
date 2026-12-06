@@ -3,7 +3,7 @@ import copy
 import hashlib
 import math
 
-NO_PARTY_ROLLS = {'indiana', 'texas', 'north-dakota', 'south-carolina', 'tennessee', 'vermont'}
+NO_PARTY_ROLLS = {'indiana', 'texas', 'north-dakota', 'south-carolina', 'tennessee', 'vermont', 'michigan', 'georgia'}
 WYOMING_REFERENCE = {
     'date': '2026-11-03', 'Democrat': 31672, 'Republican': 218999, 'Other': 30548, 'total': 281219,
     'url': 'https://sos.wyo.gov/Elections/Docs/VRStats/2026/26Nov3_GeneralElection_VR_Stats.pdf',

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('builder', ROOT/'scripts/build-voting-references.py')
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
-CODES = dict(zip(builder.WORLDS, 'in tx pa la ak fl az ca co nd ks sc tn wv wy me nj vt'.split()))
+CODES = dict(zip(builder.WORLDS, 'in tx pa la ak fl az ca co nd ks sc tn wv wy me nj vt mi ga ca'.split()))
 WY_PARTY_SOURCE = 'https://sos.wyo.gov/Elections/Docs/2022/Results/General/2022_General_Statewide_Candidates_Summary.pdf'
 
 

@@ -9,6 +9,9 @@ describe("released worlds", () => {
     ["maine", 30, 5, "Maine.json"],
     ["new-jersey", 32, 5, "NewJersey.json"],
     ["vermont", 31, 6, "Vermont.json"],
+    ["michigan", 25, 5, "Michigan.json"],
+    ["georgia", 26, 4, "Georgia.json"],
+    ["southern-california", 26, 6, "SouthernCalifornia.json"],
   ] as const)("includes %s with its own WorldBox map and save", (id, cities, states, file) => {
     const world = worldById(id);
     expect(world.id).toBe(id);

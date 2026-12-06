@@ -92,7 +92,10 @@ def controlled_election(sim, world_id, democrat, republican, environment, incumb
         return row
     sim.create_registered_voters = voters
     try:
-        result = sim.simulate_election(democrat, republican, environment, incumbent=incumbent, office=office, cities=cities)
+        # The original engines have no Attorney General tables; a nationwide
+        # race reuses their national-office formula unchanged.
+        engine_office = 'President' if office == 'Attorney General' else office
+        result = sim.simulate_election(democrat, republican, environment, incumbent=incumbent, office=engine_office, cities=cities)
         result['scandals'] = copy.deepcopy(scandals)
         result['scandal_crossovers'] = moved
         result['ticket_split_crossovers'] = split
@@ -168,8 +171,10 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
         sim.print_race = print_race
     index = 0
     latest = None
+    last_environment = [0.0]
     def election(democrat, republican, env, incumbent=None, office='Representative', cities=None):
         nonlocal index, latest
+        last_environment[0] = env
         row = prepared[index] if prepared is not None else None
         if row is not None:
             if row['office'] != office or row['cities'] != cities:
@@ -196,7 +201,47 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
         strength = validate_environment(environment)
         sim.random = EnvironmentRandom(original_random, sim.ENVIRONMENTS, strength, name or 'Custom environment')
 
+    def attorney_general_race(key):
+        """One nationwide Attorney General, elected with the President every four years."""
+        history = sim.history
+        previous = history.get('attorney_general')
+        incumbent = None
+        if previous and previous.get('name'):
+            person = history.get('politicians', {}).get(previous['name'], {})
+            dead = person.get('death_year') is not None and int(person['death_year']) <= sim.current_year
+            limited = sim.term_limit_reached(previous, 'President') if hasattr(sim, 'term_limit_reached') else previous.get('terms', 0) >= 2
+            elsewhere = sim.find_current_office(previous['name'])[0] is not None
+            if not (dead or person.get('retired') or limited or elsewhere):
+                incumbent = previous
+            else:
+                for tenure in history.get('seat_history', {}).get(sim.office_seat_id('Attorney General', key), []):
+                    if tenure.get('end_year') is None:
+                        tenure['end_year'] = sim.current_year
+                previous = None
+        cities = list(sim.CITY_TO_STATE)
+        pair = []
+        for party in ('Democrat', 'Republican'):
+            if incumbent and incumbent.get('party') == party:
+                pair.append(copy.deepcopy(incumbent))
+            else:
+                city = sim.random.choice(cities)
+                pair.append(sim.generate_candidate(party, 'Attorney General', sim.CITY_TO_STATE[city], city))
+        result = sim.simulate_election(pair[0], pair[1], last_environment[0], incumbent, 'Attorney General', cities)
+        winner = result.get('winner')
+        result['incumbent_status'] = 'Open seat' if incumbent is None else 'Incumbent re-elected' if winner and winner.get('name') == incumbent['name'] else 'Incumbent defeated'
+        if winner:
+            if not (previous and previous.get('name') == winner['name']):
+                sim.move_winner_to_new_office(winner, 'Attorney General')
+            percent = result['democratic_percent'] if winner['party'] == 'Democrat' else result['republican_percent']
+            store = {}
+            sim.save_officeholder(store, key, winner, previous, 'Attorney General', sim.current_year + 4, percent)
+            history['attorney_general'] = store[key]
+        sim.record_election('Attorney General', key, result)
+
     def record(office, key, result):
+        seat_key = sim.office_seat_id(office, key)
+        earlier = [r for r in sim.history.get('election_history', {}).get(seat_key, []) if r.get('year', 0) < sim.current_year]
+        previous_party = earlier[-1].get('winner_party') if earlier else None
         if prepared is not None and latest is not None:
             for candidate in latest['candidates']:
                 if candidate:
@@ -209,6 +254,8 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
                 sim.history.get(store_key, {}).pop(key, None)
             elif office=='President':
                 sim.history['president'] = None
+            elif office=='Attorney General':
+                sim.history['attorney_general'] = None
             for tenure in sim.history.get('seat_history', {}).get(seat_id, []):
                 if tenure.get('end_year') is None:
                     tenure['end_year'] = sim.current_year
@@ -217,7 +264,7 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
             if not any(r['year'] == sim.current_year for r in archive):
                 archive.append({'year': sim.current_year, 'office': office, 'seat': str(key), 'parties': copy.deepcopy(latest['primary_results'])})
         if capture is not None and latest is not None:
-            capture.append({**latest, 'seatId': seat_id, 'seat': str(key)})
+            capture.append({**latest, 'seatId': seat_id, 'seat': str(key), 'previous_party': previous_party})
         for race in sim.history.get('election_history', {}).get(seat_id, []):
             if race.get('year') != sim.current_year:
                 continue
@@ -235,6 +282,8 @@ def run(sim, action, environment=None, name=None, world_id='norcal', prepared=No
                     field = {'Democrat': 'democratic_votes', 'Republican': 'republican_votes'}.get(candidate.get('party'))
                     if field in result:
                         candidate['votes'] = result[field]
+        if office == 'President':
+            attorney_general_race(key)
 
     sim.record_election = record
     try:
@@ -295,7 +344,7 @@ def forecast(sim, world_id, rows, environment, scandals):
             poll.update(margin_of_error=max(p['margin_of_error'] for p in poll_sources), sample_size=sum(p['sample_size'] for p in poll_sources), confidence_level=95)
             polls.append({'seatId': row['seatId'], 'seat': row['seat'], 'office': row['office'],
                           'candidates': [{**c, 'isIncumbent': c['name'] == (row.get('incumbent') or {}).get('name')} for c in nominees if c],
-                          'previous_party': (row.get('incumbent') or {}).get('party') or row.get('previous_party'),
+                          'previous_party': row.get('previous_party') or (row.get('incumbent') or {}).get('party'),
                           'poll': poll, 'poll_sources': poll_sources, 'primaries': primary_views, 'primary_done': bool(row.get('primary_done'))})
         return polls
     finally:

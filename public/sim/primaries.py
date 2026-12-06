@@ -152,7 +152,7 @@ def eligible_people(sim, rows, source):
         for person in source.get(key, {}).values():
             if isinstance(person, dict) and person.get('name'):
                 people[person['name']] = {**people.get(person['name'], {}), **person}
-    for key in ('president', 'vice_president'):
+    for key in ('president', 'vice_president', 'attorney_general'):
         person = source.get(key)
         if isinstance(person, dict) and person.get('name'):
             people[person['name']] = {**people.get(person['name'], {}), **person}

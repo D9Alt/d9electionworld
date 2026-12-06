@@ -1,5 +1,11 @@
 # Roadmap
 
+## Worlds menu, Attorney General, and three new worlds
+- [ ] Fix the worlds menu so every world shows properly
+- [ ] Add an Attorney General office to every world
+- [ ] Add Michigan, Georgia and Southern California from map_5/6/7.wbox
+- [ ] Verify the new offices and worlds through preview, election, export and reload
+
 ## Expanded predictors, candidate reassignment, and Vermont
 - [ ] Mark predictions as (flip) when projected party differs from current seat party
 - [ ] Add more poll-based predictors and random automatic primary challengers per cycle

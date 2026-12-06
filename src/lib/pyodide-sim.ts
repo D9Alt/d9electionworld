@@ -134,7 +134,7 @@ export interface SandboxSeat {
 /** Compact personal political state only; never substitute seed records for a loaded world. */
 function sandboxSource(history: History | null, year: number) {
   const source = { year } as Record<string, unknown>;
-  for (const key of ["politicians", "representatives", "governors", "senators", "president", "vice_president", "election_history", "seat_history"]) {
+  for (const key of ["politicians", "representatives", "governors", "senators", "president", "vice_president", "attorney_general", "election_history", "seat_history"]) {
     if (history?.[key] !== undefined) source[key] = history[key];
   }
   return source;

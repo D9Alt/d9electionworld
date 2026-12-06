@@ -1,7 +1,7 @@
 import { cityStateMap, type WorldDef } from "./worlds";
 
-export type Office = "Representative" | "Governor" | "Senator" | "President";
-export const OFFICES: Office[] = ["Representative", "Governor", "Senator", "President"];
+export type Office = "Representative" | "Governor" | "Senator" | "President" | "Attorney General";
+export const OFFICES: Office[] = ["Representative", "Governor", "Senator", "President", "Attorney General"];
 
 export interface Candidate {
   name: string;
@@ -97,7 +97,7 @@ export function cityRaceMap(races: RaceView[], office: Office, world: WorldDef):
   for (const city of Object.keys(world.paths)) {
     const state = cityState[city];
     if (office === "Representative") map[city] = races.find((r) => r.seat === city);
-    else if (office === "President") map[city] = races[0];
+    else if (office === "President" || office === "Attorney General") map[city] = races[0];
     else map[city] = races.filter((r) => r.seat === state || r.seat.startsWith(state + " |")).sort((a, b) => a.seat.localeCompare(b.seat))[0];
   }
   return map;

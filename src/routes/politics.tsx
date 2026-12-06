@@ -41,6 +41,7 @@ function PoliticsPage() {
   const seats = Object.entries(political?.seat_history ?? {}).sort(([a], [b]) => a.localeCompare(b));
   const leaders: [string, CurrentOfficer][] = political ? [
     ["President", political.president], ["Vice President", political.vice_president],
+    ...(political.attorney_general ? [["Attorney General", political.attorney_general] as [string, CurrentOfficer]] : []),
     ...Object.entries(political.governors).map(([s, o]) => [`Governor · ${s}`, o] as [string, CurrentOfficer]),
     ...Object.entries(political.senators).map(([s, o]) => [`Senator · ${s}`, o] as [string, CurrentOfficer]),
     ...Object.entries(political.representatives).map(([s, o]) => [`Representative · ${s}`, o] as [string, CurrentOfficer]),
@@ -54,7 +55,7 @@ function PoliticsPage() {
       {view === "directory" && <>
         <div className="flex flex-wrap gap-2"><Input aria-label="Search politicians" placeholder="Search name, city or state…" className="w-full sm:w-72" value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} />
           <Select value={party} onValueChange={(v) => { setParty(v); setPage(0); }}><SelectTrigger className="w-40" aria-label="Party filter"><SelectValue /></SelectTrigger><SelectContent>{["all", "Democrat", "Republican"].map((v) => <SelectItem key={v} value={v}>{v === "all" ? "All parties" : v}</SelectItem>)}</SelectContent></Select>
-          <Select value={office} onValueChange={(v) => { setOffice(v); setPage(0); }}><SelectTrigger className="w-44" aria-label="Office filter"><SelectValue /></SelectTrigger><SelectContent>{["all", "President", "Vice President", "Governor", "Senator", "Representative"].map((v) => <SelectItem key={v} value={v}>{v === "all" ? "All offices" : v}</SelectItem>)}</SelectContent></Select>
+          <Select value={office} onValueChange={(v) => { setOffice(v); setPage(0); }}><SelectTrigger className="w-44" aria-label="Office filter"><SelectValue /></SelectTrigger><SelectContent>{["all", "President", "Vice President", "Attorney General", "Governor", "Senator", "Representative"].map((v) => <SelectItem key={v} value={v}>{v === "all" ? "All offices" : v}</SelectItem>)}</SelectContent></Select>
         </div>
         <div className="mt-5 grid items-start gap-8 lg:grid-cols-[1fr_1fr]">
           <div className="min-w-0"><p className="mb-2 font-mono text-xs text-muted-foreground">{filtered.length.toLocaleString()} politicians</p>
