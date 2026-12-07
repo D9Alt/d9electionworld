@@ -34,7 +34,7 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     await loadScript(BASE + "pyodide.js");
     const py = (await (window as unknown as { loadPyodide: (o: object) => Promise<Py> }).loadPyodide({ indexURL: BASE })) as Py;
     const extras = world.extraFiles ?? [];
-    const [sim, builder, sandbox, cultural, controls, registration, polling, votingReference, demographicModule, demographicData, primaryModule, ...extraFiles] = await Promise.all([
+    const [sim, builder, sandbox, cultural, controls, registration, polling, votingReference, demographicModule, demographicData, primaryModule, quirkModule, quirkData, ...extraFiles] = await Promise.all([
       fetch(world.simFile).then((r) => r.text()),
       world.builderFile ? fetch(world.builderFile).then((r) => r.text()) : Promise.resolve(null),
       fetch("/sim/sandbox.py").then((r) => r.text()),
@@ -46,6 +46,8 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
       fetch("/sim/demographics.py").then((r) => r.text()),
       fetch("/data/demographic-references.json").then((r) => r.text()),
       fetch("/sim/primaries.py").then((r) => r.text()),
+      fetch("/sim/world_quirks.py").then((r) => r.text()),
+      fetch("/sim/world_quirks.json").then((r) => r.text()),
       ...extras.map((f) => fetch(f.url).then((r) => r.text())),
     ]);
     py.FS.writeFile(`${DIR}/${world.moduleName}.py`, sim);
@@ -58,6 +60,8 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
     py.FS.writeFile(`${DIR}/demographics.py`, demographicModule);
     py.FS.writeFile(`${DIR}/demographic_data.json`, demographicData);
     py.FS.writeFile(`${DIR}/primaries.py`, primaryModule);
+    py.FS.writeFile(`${DIR}/world_quirks.py`, quirkModule);
+    py.FS.writeFile(`${DIR}/world_quirks.json`, quirkData);
     if (builder && world.builderModule) py.FS.writeFile(`${DIR}/${world.builderModule}.py`, builder);
     extras.forEach((f, i) => {
       const content = extraFiles[i];
@@ -68,9 +72,10 @@ export function loadSimulator(world: WorldDef): Promise<Py> {
 import sys, io, os, contextlib, importlib, random, copy, hashlib
 sys.path.insert(0, "${DIR}")
 import ${world.moduleName}
-import sandbox, cultural_names, election_controls, registration, primaries, json
+import sandbox, cultural_names, election_controls, registration, primaries, world_quirks, json
 cultural_names.install(${world.moduleName}, "${world.id}")
 registration.install(${world.moduleName}, "${world.id}")
+world_quirks.install(${world.moduleName}, "${world.id}")
 _prepared_rows = None
 _prepared_rng = None
 _prepared_hash = None
@@ -79,6 +84,8 @@ def _configure(path, preview=False):
     ${world.moduleName}._culture_installed = False
     cultural_names.install(${world.moduleName}, "${world.id}")
     registration.install(${world.moduleName}, "${world.id}")
+    ${world.moduleName}._quirks_installed = False
+    world_quirks.install(${world.moduleName}, "${world.id}")
     ${world.moduleName}.PROPERTY_OPTIONS["skip"] = preview
     ${world.moduleName}.HISTORY_FILE = path
 def _prepare_cycle(environment, environment_name):

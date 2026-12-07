@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { RegionMap } from "./RegionMap";
 import { WORLDS } from "@/lib/worlds";
 import { useWorld } from "@/lib/world";
+import { worldRules } from "@/lib/world-quirks";
 
 export function WorldSelection({ onChoose }: { onChoose: () => void }) {
   const { worldDef, setWorldId, loading } = useWorld();
@@ -16,8 +17,8 @@ export function WorldSelection({ onChoose }: { onChoose: () => void }) {
     </div>
     <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {WORLDS.filter((world) => world.name.toLowerCase().includes(query.toLowerCase())).map((world) => <Button key={world.id} variant="outline" disabled={loading} className={`world-tile h-auto flex-col items-stretch gap-0 whitespace-normal p-0 text-left ${world.id === worldDef.id ? "border-primary bg-secondary" : ""}`} onClick={() => { setWorldId(world.id); onChoose(); }}>
-        <div className="flex aspect-[4/3] items-center justify-center overflow-hidden border-b p-4"><div className="pointer-events-none w-full max-w-36"><RegionMap world={world} cityRaces={{}} selected={null} onSelect={() => {}}/></div></div>
-        <div className="flex min-h-20 items-center justify-between gap-2 p-3"><span className="min-w-0"><span className="block font-semibold">{world.shortName}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{Object.keys(world.paths).length} cities · {Object.keys(world.states).length} regions</span></span>{world.id === worldDef.id ? <Check className="shrink-0 text-primary"/> : <ArrowUpRight className="shrink-0 text-muted-foreground"/>}</div>
+        <div className="world-tile-map pointer-events-none flex h-40 items-center justify-center border-b p-4"><RegionMap world={world} cityRaces={{}} selected={null} onSelect={() => {}}/></div>
+        <div className="flex min-h-20 items-center justify-between gap-2 p-3"><span className="min-w-0"><span className="block truncate font-semibold">{world.shortName}</span><span className="mt-1 block text-xs font-normal text-muted-foreground">{Object.keys(world.paths).length} cities · {Object.keys(world.states).length} regions{worldRules(world.id).length > 0 && ` · ${worldRules(world.id).length} special rule${worldRules(world.id).length === 1 ? "" : "s"}`}</span></span>{world.id === worldDef.id ? <Check className="shrink-0 text-primary"/> : <ArrowUpRight className="shrink-0 text-muted-foreground"/>}</div>
       </Button>)}
     </div>
     {!WORLDS.some((world) => world.name.toLowerCase().includes(query.toLowerCase())) && <p className="py-12 text-center text-muted-foreground">No matching worlds.</p>}

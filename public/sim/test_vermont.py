@@ -18,7 +18,7 @@ class VermontTests(unittest.TestCase):
         row = voting_reference.REFERENCES['vermont']['Burlington']
         self.assertEqual(row['years'], [2022, 2024, 2026])
         self.assertEqual(row['scope'], 'municipality')
-        self.assertTrue(sim.term_limit_reached({'terms': 2}, 'Governor'))
+        self.assertTrue(sim.term_limit_reached({'terms': 2}, 'President'))
         root = Path(__file__).resolve().parents[1]/'data/vermont'
         seed = json.loads(gzip.decompress((root/'seed.json.gz').read_bytes()))
         self.assertEqual(seed['year'], 2026)

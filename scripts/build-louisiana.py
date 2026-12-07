@@ -7,6 +7,7 @@ import importlib
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 import zlib
 
@@ -83,6 +84,9 @@ if globals().get('UNLIMITED_EXECUTIVES', False):
         lines[node.lineno-1:node.end_lineno] = ['def term_limit_reached(person, office):', '    """South Carolina has no presidential or gubernatorial term limits."""', '    return False']
         source = '\n'.join(lines) + '\n'
 source=source.replace('Texas',WORLD_NAME).replace('TEXAS',WORLD_NAME.upper()).replace('texas_election_map_', WORLD_ID+'_election_map_')
+# world_quirks.py may supply a governor schedule; the default is the original one.
+source, patched = re.subn(r'governor_year = \(\n\s*current_year % 4 != 0\n\s*\)', 'governor_year = globals().get("governor_election_year", lambda year: year % 4 != 0)(current_year)', source)
+assert patched == 1
 path=ROOT/f'public/sim/{WORLD_NAME}_Simulator.py';path.write_text(source)
 spec=importlib.util.spec_from_file_location('la_build',path);sim=importlib.util.module_from_spec(spec);spec.loader.exec_module(sim)
 history=sim.default_history();sim.ensure_ideology_data(history)

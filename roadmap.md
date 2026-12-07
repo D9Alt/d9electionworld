@@ -5,6 +5,8 @@
 - [ ] Add an Attorney General office to every world
 - [ ] Add Michigan, Georgia and Southern California from map_5/6/7.wbox
 - [ ] Verify the new offices and worlds through preview, election, export and reload
+- [ ] Center the world picker screen so it no longer glitches when selecting a world
+- [ ] Add world quirks outside NorCal: one-term governor states, states without governor term limits, worlds with congressional term limits, worlds with governor elections in presidential years
 
 ## Expanded predictors, candidate reassignment, and Vermont
 - [ ] Mark predictions as (flip) when projected party differs from current seat party

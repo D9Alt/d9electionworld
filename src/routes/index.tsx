@@ -24,6 +24,7 @@ import { useWorld } from "@/lib/world";
 import { DEFAULT_WORLD } from "@/lib/worlds";
 import { YearPicker } from "@/components/YearPicker";
 import { WORLDS, type WorldDef } from "@/lib/worlds";
+import { worldRules } from "@/lib/world-quirks";
 import { SectionTabs } from "@/components/SectionTabs";
 import { Sandbox } from "@/components/Sandbox";
 import { Download, Upload, Trash2, Play, Vote, SlidersHorizontal } from "lucide-react";
@@ -195,7 +196,7 @@ function Index() {
       <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-background px-6 text-center">
         <div className="flex h-64 w-full max-w-sm items-center justify-center overflow-hidden animate-in fade-in duration-500">{signInWorld && <div className="w-56"><RegionMap world={signInWorld} cityRaces={{}} selected={null} onSelect={() => {}} /></div>}</div>
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <p className="eyebrow">Nineteen worlds · endless elections</p>
+          <p className="eyebrow">{WORLDS.length} worlds · endless elections</p>
           <h1 className="mt-2 font-display text-5xl font-extrabold">Election World</h1>
           <p className="mx-auto mt-3 max-w-md text-muted-foreground">Your worlds. Their political future.</p>
         </div>
@@ -216,6 +217,7 @@ function Index() {
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">{worldDef.name}</p>
             <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Election Simulator</h1>
+            {worldRules(worldDef.id).length > 0 && <ul aria-label="World rules" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{worldRules(worldDef.id).map((rule) => <li key={rule}>{rule}</li>)}</ul>}
           </div>
           {mode === "standard" && <div className="flex flex-wrap gap-2">
             <Button onClick={simulate} disabled={!!busy || loading || !nextEnvironment || forecastBusy}><Play/>{busy ?? (loading ? "Loading saved world…" : upcoming.length ? upcoming.every((race) => race.primary_done) ? `Run ${nextYear} election` : `Run ${nextYear} primaries` : `Preview ${nextYear} matchups`)}</Button>

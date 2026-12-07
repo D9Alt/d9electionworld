@@ -104,7 +104,7 @@ class VotingReferenceTests(unittest.TestCase):
                 self.assertEqual(row['election_democrats'] + row['election_republicans'] + row['election_independents'], row['registered_voters'])
 
     def test_all_seventeen_other_worlds_have_matching_assets_and_sources(self):
-        self.assertEqual(len(voting_reference.REFERENCES), 18)
+        self.assertEqual(len(voting_reference.REFERENCES), 21)
         root = Path(__file__).resolve().parents[1] / 'data'
         for world_id, references in voting_reference.REFERENCES.items():
             cities = json.loads(gzip.decompress((root/world_id/'cities.json.gz').read_bytes()))

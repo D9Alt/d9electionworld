@@ -3460,9 +3460,7 @@ def main(mode=None):
  # ========================================================
  # GOVERNOR SCHEDULE
  # ========================================================
- governor_year = (
-     current_year % 4 != 0
- )
+ governor_year = globals().get("governor_election_year", lambda year: year % 4 != 0)(current_year)
  # ========================================================
  # SENATE REGULAR SCHEDULE
  # ========================================================

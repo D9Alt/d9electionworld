@@ -1,0 +1,15 @@
+{
+  "vermont": {"governor_schedule": "every_cycle", "governor_term_limits": {"*": null}},
+  "west-virginia": {"governor_schedule": "presidential", "governor_term_limits": {"McDowell": 1}},
+  "north-dakota": {"governor_schedule": "presidential", "governor_term_limits": {"Standing Rock Nation": null}},
+  "georgia": {"governor_term_limits": {"Blue Ridge": 1}},
+  "tennessee": {"governor_term_limits": {"Franklin": 1}},
+  "kansas": {"governor_term_limits": {"Cimarron": 1}},
+  "wyoming": {"governor_term_limits": {"Yellowstone": null}},
+  "alaska": {"governor_term_limits": {"Barrow": null}},
+  "michigan": {"congressional_term_limits": {"Representative": 6, "Senator": 2}},
+  "florida": {"congressional_term_limits": {"Representative": 4, "Senator": 2}},
+  "arizona": {"congressional_term_limits": {"Representative": 4, "Senator": 2}},
+  "colorado": {"congressional_term_limits": {"Representative": 4, "Senator": 2}},
+  "southern-california": {"congressional_term_limits": {"Representative": 6, "Senator": 2}, "governor_term_limits": {"Santa Rosa Indian Reservation": null}}
+}
