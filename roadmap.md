@@ -6,6 +6,22 @@
 - [ ] Add Michigan, Georgia and Southern California from map_5/6/7.wbox
 - [ ] Verify the new offices and worlds through preview, election, export and reload
 - [ ] Center the world picker screen so it no longer glitches when selecting a world
+- [ ] Replace the world picker with a world search and make it perfectly centered
+- [ ] Remove one-term governor limits and all legislative term limits
+- [ ] Governor term limits count only two FULL four-year terms
+- [ ] Address like /norcal/ opens that world
+- [ ] Automatic fundraising
+- [ ] Fully customize any politician and create new ones from scratch
+- [ ] Left/right views: sway unaffiliated voters, rarely the base, reversed for partisans in primaries
+- [ ] Optional independent candidates (none by default, usually low support)
+- [ ] Separately elected lieutenant governors who succeed a departing governor
+- [ ] Kill off or resign any politician at any time
+- [ ] Governors appoint realistic replacements to open Senate seats
+- [ ] Endorsements from current/former officeholders, plus custom endorsements
+- [ ] Prior experience matters in primaries
+- [ ] Current Government tab with full detail on every politician
+- [ ] Add Mississippi, Maryland, Oregon and New Hampshire maps
+- [ ] Non-NorCal voting data: no real-world data, only place-type patterns; earlier worlds revert to their original values
 - [ ] Add world quirks outside NorCal: one-term governor states, states without governor term limits, worlds with congressional term limits, worlds with governor elections in presidential years
 
 ## Expanded predictors, candidate reassignment, and Vermont
