@@ -2,6 +2,8 @@
 import copy
 import math
 import random
+import campaigns
+from political_controls import experience
 
 
 def automatic_count(seed):
@@ -21,11 +23,13 @@ def create_pools(sim, rows):
             row['primary_seed'] = random.SystemRandom().getrandbits(64)
             pools = {}
             for base in row['candidates']:
+                if not base: continue
                 candidates = [copy.deepcopy(base)]
                 for _ in range(2):
                     city = random.choice(row['cities'] or list(sim.CITY_TO_STATE))
                     candidate = sim.generate_candidate(base['party'], row['office'], sim.CITY_TO_STATE[city], city)
-                    candidate['fundraising'] = 0
+                    candidate['experience_years'] = experience(history,candidate['name'])
+                    candidate['fundraising'] = campaigns.automatic_funds(candidate,row['office'])
                     candidates.append(candidate)
                     sim.history.setdefault('politicians', {})[candidate['name']] = copy.deepcopy(candidate)
                 pools[base['party']] = candidates
@@ -51,7 +55,7 @@ def roster(row, settings, party):
         candidate['quality'] = float(candidate.get('quality', 50))
         if not math.isfinite(candidate['quality']) or not 0 <= candidate['quality'] <= 100:
             raise ValueError('Primary quality must be between 0 and 100')
-        candidate['fundraising'] = validate_fundraising(candidate.get('fundraising', 0))
+        candidate['fundraising'] = validate_fundraising(candidate.get('fundraising', campaigns.automatic_funds(candidate,row['office'])))
         candidate['scandal_severity'] = validate_scandal(candidate.get('scandal_severity', 0))
     if len({c['name'] for c in candidates}) != len(candidates):
         raise ValueError('Primary candidate identities must be distinct')
@@ -67,7 +71,9 @@ def support(row, candidates):
     weights = []
     for c in candidates:
         incumbent = c['name'] == (row.get('incumbent') or {}).get('name')
-        score = .65*c['quality']+(8 if incumbent else 0)+6*math.log1p(c['fundraising']/1000)/math.log1p(1_000_000)-.25*c['scandal_severity']
+        view=c.get('ideology',{}).get('overall',25 if c['party']=='Democrat' else 75)
+        alignment=(50-view)/50 if c['party']=='Democrat' else (view-50)/50
+        score = 8*alignment + min(12,c.get('experience_years',0)*.6) + 2*c.get('endorsement_strength',0) + .65*c['quality']+(8 if incumbent else 0)+6*math.log1p(c['fundraising']/1000)/math.log1p(1_000_000)-.25*c['scandal_severity']
         weights.append(math.exp(score/20))
     return [w/sum(weights) for w in weights]
 
@@ -148,7 +154,7 @@ def resolve(sim, rows, campaigns):
 
 def eligible_people(sim, rows, source):
     people = dict(source.get('politicians', {}))
-    for key in ('representatives', 'governors', 'senators'):
+    for key in ('representatives', 'governors', 'senators', 'lieutenant_governors'):
         for person in source.get(key, {}).values():
             if isinstance(person, dict) and person.get('name'):
                 people[person['name']] = {**people.get(person['name'], {}), **person}
@@ -160,17 +166,17 @@ def eligible_people(sim, rows, source):
         state = sim.CITY_TO_STATE.get((row['cities'] or list(sim.CITY_TO_STATE))[0])
         row['eligible'] = {party: [] for party in ('Democrat', 'Republican')}
         for name, person in people.items():
-            if person.get('death_year') is not None or person.get('dead') or person.get('alive') is False or person.get('retired') or str(person.get('career_status', '')).lower() in {'dead', 'deceased', 'retired', 'inactive'}:
+            if person.get('death_year') is not None or person.get('dead') or person.get('alive') is False or person.get('retired') or str(person.get('career_status', '')).lower() in {'dead', 'deceased', 'retired', 'inactive', 'resigned'}:
                 continue
             if sim.term_limit_reached(person, row['office']):
                 continue
             if row['office']=='Representative' and person.get('home_city') not in row['cities']:
                 continue
-            if row['office'] in ('Governor', 'Senator') and person.get('home_state') != state:
+            if row['office'] in ('Governor', 'Senator', 'Lieutenant Governor') and person.get('home_state') != state:
                 continue
             party = person.get('party')
             if party in row['eligible']:
-                row['eligible'][party].append({**copy.deepcopy(person), 'name': name, 'quality': person.get('quality', 50), 'home_city': person.get('home_city', ''), 'culture': person.get('culture', 'Standard')})
+                row['eligible'][party].append({**copy.deepcopy(person), 'name': name, 'quality': person.get('quality', 50), 'home_city': person.get('home_city', ''), 'culture': person.get('culture', 'Standard'), 'experience_years': experience(source,name)})
 
 
 def reassign(sim, rows, campaigns, seat_id, party, name):

@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in NewJersey: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Freehold': 50, 'Elizabeth': 50, 'Somerset': 50, 'Jersey City': 50, 'New Brunswick': 50, 'Newark': 50, 'Hillsborough': 50, 'Trenton': 50, 'West Freehold': 50, 'Twin Rivers': 50, 'Gillette': 50, 'Forked River': 50, 'Glassboro': 50, 'Flemington': 50, 'Lakewood': 50, 'Princeton': 50, 'Camden': 50, 'Dover': 50, 'Prospect Park': 50, 'Washington': 50, 'Cape May': 50, 'Point Pleasant': 50, 'Paterson': 50, 'Salem': 50, 'Morristown': 50, 'Bound Brook': 50, 'Atlantic City': 50, 'Hoboken': 50, 'Basking Ridge': 50, 'Pennington': 50, 'Egg Harbor City': 50, 'Port Norris': 50}
+CITY_PVI_REFERENCE = {'Freehold': 51, 'Elizabeth': 52, 'Somerset': 49, 'Jersey City': 25, 'New Brunswick': 50, 'Newark': 28, 'Hillsborough': 49, 'Trenton': 29, 'West Freehold': 63, 'Twin Rivers': 55, 'Gillette': 49, 'Forked River': 50, 'Glassboro': 49, 'Flemington': 59, 'Lakewood': 48, 'Princeton': 50, 'Camden': 56, 'Dover': 58, 'Prospect Park': 48, 'Washington': 50, 'Cape May': 56, 'Point Pleasant': 49, 'Paterson': 50, 'Salem': 30, 'Morristown': 49, 'Bound Brook': 61, 'Atlantic City': 49, 'Hoboken': 49, 'Basking Ridge': 58, 'Pennington': 54, 'Egg Harbor City': 52, 'Port Norris': 58}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

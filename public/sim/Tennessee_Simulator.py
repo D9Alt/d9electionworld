@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in Tennessee: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Memphis': 50, 'Jackson': 50, 'Covington': 50, 'Camden': 50, 'Selmer': 50, 'Adamsville': 50, 'Paris': 50, 'Nashville': 50, 'Dyersburg': 50, 'Dickson': 50, 'Columbia': 50, 'Lebanon': 50, 'Lewisburg': 50, 'Pulaski': 50, 'Smithville': 50, 'Waverly': 50, 'Murfreesboro': 50, 'Cookeville': 50, 'Fayetteville': 50, 'Sparta': 50, 'Manchester': 50, 'McMinnville': 50, 'Dunlap': 50, 'Livingston': 50, 'Algood': 50, 'Pikeville': 50, 'Crossville': 50, 'Hendersonville': 50, 'Clarksville': 50, 'Lafayette': 50, 'Fairfield Glade': 50, 'Jamestown': 50, 'Oneida': 50, 'Oak Ridge': 50, 'Knoxville': 50, 'Chattanooga': 50, 'Maryville': 50, 'Cleveland': 50, 'Pigeon Forge': 50, 'Athens': 50, 'Sweetwater': 50}
+CITY_PVI_REFERENCE = {'Memphis': 26, 'Jackson': 28, 'Covington': 50, 'Camden': 58, 'Selmer': 50, 'Adamsville': 61, 'Paris': 53, 'Nashville': 33, 'Dyersburg': 54, 'Dickson': 56, 'Columbia': 31, 'Lebanon': 51, 'Lewisburg': 56, 'Pulaski': 55, 'Smithville': 62, 'Waverly': 63, 'Murfreesboro': 50, 'Cookeville': 57, 'Fayetteville': 56, 'Sparta': 58, 'Manchester': 58, 'McMinnville': 62, 'Dunlap': 55, 'Livingston': 60, 'Algood': 55, 'Pikeville': 54, 'Crossville': 51, 'Hendersonville': 58, 'Clarksville': 52, 'Lafayette': 50, 'Fairfield Glade': 64, 'Jamestown': 54, 'Oneida': 64, 'Oak Ridge': 54, 'Knoxville': 28, 'Chattanooga': 53, 'Maryville': 57, 'Cleveland': 64, 'Pigeon Forge': 49, 'Athens': 24, 'Sweetwater': 50}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

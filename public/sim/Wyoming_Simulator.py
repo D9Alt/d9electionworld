@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in Wyoming: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Cody': 50, 'Thermopolis': 50, 'Sheridan': 50, 'Riverton': 50, 'Gillette': 50, 'Casper': 50, 'Newcastle': 50, 'Jackson': 50, 'Douglas': 50, 'Lander': 50, 'Alcova': 50, 'Lusk': 50, 'Pinedale': 50, 'Evanston': 50, 'Rawlins': 50, 'Kemmerer': 50, 'Saratoga': 50, 'Rock Springs': 50, 'Laramie': 50, 'Torrington': 50, 'Wheatland': 50, 'Cheyenne': 50, 'Sundance': 50, 'Upton': 50, 'Afton': 50, 'Boulder': 50, 'Basin': 50, 'Worland': 50, 'Glenrock': 50, 'Buffalo': 50, 'Green River': 50}
+CITY_PVI_REFERENCE = {'Cody': 51, 'Thermopolis': 60, 'Sheridan': 62, 'Riverton': 52, 'Gillette': 55, 'Casper': 58, 'Newcastle': 57, 'Jackson': 38, 'Douglas': 61, 'Lander': 64, 'Alcova': 55, 'Lusk': 53, 'Pinedale': 54, 'Evanston': 58, 'Rawlins': 59, 'Kemmerer': 60, 'Saratoga': 53, 'Rock Springs': 61, 'Laramie': 26, 'Torrington': 58, 'Wheatland': 63, 'Cheyenne': 33, 'Sundance': 63, 'Upton': 57, 'Afton': 63, 'Boulder': 59, 'Basin': 54, 'Worland': 50, 'Glenrock': 58, 'Buffalo': 63, 'Green River': 55}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

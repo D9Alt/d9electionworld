@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in Maine: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Bar Harbor': 50, 'Ellsworth': 50, 'Eastport': 50, 'Bucksport': 50, 'Woodland': 50, 'Belfast': 50, 'Forest City': 50, 'Bangor': 50, 'Lincoln': 50, 'Deer Isle': 50, 'Sherman': 50, 'Rockland': 50, 'Brunswick': 50, 'Waterville': 50, 'Augusta': 50, 'Kittery': 50, 'Portland': 50, 'Presque Isle': 50, 'Caribou': 50, 'Lewiston': 50, 'Phillips': 50, 'Fryeburg': 50, 'Winterville': 50, 'Fort Kent': 50, 'Rangeley': 50, 'Madawaska': 50, 'Sanford': 50, 'Rumford': 50, 'Seboomook': 50, 'Jackman': 50}
+CITY_PVI_REFERENCE = {'Bar Harbor': 63, 'Ellsworth': 61, 'Eastport': 50, 'Bucksport': 58, 'Woodland': 61, 'Belfast': 64, 'Forest City': 56, 'Bangor': 49, 'Lincoln': 49, 'Deer Isle': 53, 'Sherman': 64, 'Rockland': 56, 'Brunswick': 58, 'Waterville': 64, 'Augusta': 29, 'Kittery': 53, 'Portland': 37, 'Presque Isle': 57, 'Caribou': 61, 'Lewiston': 55, 'Phillips': 55, 'Fryeburg': 49, 'Winterville': 57, 'Fort Kent': 64, 'Rangeley': 49, 'Madawaska': 64, 'Sanford': 60, 'Rumford': 55, 'Seboomook': 64, 'Jackman': 55}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

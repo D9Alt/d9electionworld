@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in Michigan: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Detroit': 50, 'Monroe': 50, 'Flint': 50, 'Lansing': 50, 'Saginaw': 50, 'Mount Pleasant': 50, 'Houghton Lake': 50, 'Ann Arbor': 50, 'Grand Rapids': 50, 'Kalamazoo': 50, 'Traverse City': 50, 'Cheboygan': 50, 'Petoskey': 50, 'Pointe Aux Pins': 50, 'Muskegon': 50, 'Mackinac Island': 50, 'Alpena': 50, 'Saint Ignace': 50, 'Sault Ste. Marie': 50, 'Newberry': 50, 'Paradise': 50, 'Marquette': 50, 'Houghton': 50, 'Escanaba': 50, 'Iron River': 50}
+CITY_PVI_REFERENCE = {'Detroit': 30, 'Monroe': 50, 'Flint': 25, 'Lansing': 25, 'Saginaw': 63, 'Mount Pleasant': 49, 'Houghton Lake': 62, 'Ann Arbor': 34, 'Grand Rapids': 51, 'Kalamazoo': 61, 'Traverse City': 64, 'Cheboygan': 51, 'Petoskey': 48, 'Pointe Aux Pins': 59, 'Muskegon': 49, 'Mackinac Island': 55, 'Alpena': 56, 'Saint Ignace': 51, 'Sault Ste. Marie': 53, 'Newberry': 50, 'Paradise': 55, 'Marquette': 49, 'Houghton': 56, 'Escanaba': 62, 'Iron River': 62}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

@@ -9,6 +9,10 @@ import sys
 import zlib
 
 WORLDS = {
+    'maryland': ('Maryland', (.30,.30,.40,.78,.85,[{'note': 'Fictional affiliation assumptions, no election data.'}])),
+    'mississippi': ('Mississippi', (.30,.30,.40,.78,.85,[{'note': 'Fictional affiliation assumptions, no election data.'}])),
+    'oregon': ('Oregon', (.30,.30,.40,.78,.85,[{'note': 'Fictional affiliation assumptions, no election data.'}])),
+    'new-hampshire': ('NewHampshire', (.30,.30,.40,.78,.85,[{'note': 'Fictional affiliation assumptions, no election data.'}])),
     'michigan': ('Michigan', (.30, .30, .40, .78, .85, [{'note': 'Michigan has no party registration; affiliation is a game estimate, not official rolls.'}])),
     'georgia': ('Georgia', (.32, .36, .32, .78, .85, [{'note': 'Georgia has no party registration; affiliation is a game estimate, not official rolls.'}])),
     'southern-california': ('SouthernCalifornia', (.46, .25, .29, .78, .85, [{'note': 'Assigned California game affiliation assumptions, not official city rolls. Local affiliation and voting preferences are separately estimated.'}])),

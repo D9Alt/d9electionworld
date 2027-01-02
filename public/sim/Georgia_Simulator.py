@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in Georgia: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Brunswick': 50, 'Savannah': 50, 'Rincon': 50, 'Statesboro': 50, 'Augusta': 50, 'Hinesville': 50, 'St. Marys': 50, 'Elberton': 50, 'Valdosta': 50, 'Sparta': 50, 'Columbus': 50, 'Albany': 50, 'Atlanta': 50, 'Cuthbert': 50, 'Thomasville': 50, 'Blakely': 50, 'Cornelia': 50, 'Bainbridge': 50, 'Marietta': 50, 'Blue Ridge': 50, 'Mableton': 50, 'Cartersville': 50, 'Dalton': 50, 'Peachtree City': 50, 'Athens': 50, 'Macon': 50}
+CITY_PVI_REFERENCE = {'Brunswick': 48, 'Savannah': 24, 'Rincon': 63, 'Statesboro': 60, 'Augusta': 25, 'Hinesville': 56, 'St. Marys': 58, 'Elberton': 54, 'Valdosta': 57, 'Sparta': 59, 'Columbus': 56, 'Albany': 57, 'Atlanta': 27, 'Cuthbert': 48, 'Thomasville': 48, 'Blakely': 51, 'Cornelia': 64, 'Bainbridge': 58, 'Marietta': 62, 'Blue Ridge': 56, 'Mableton': 48, 'Cartersville': 55, 'Dalton': 64, 'Peachtree City': 64, 'Athens': 38, 'Macon': 58}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

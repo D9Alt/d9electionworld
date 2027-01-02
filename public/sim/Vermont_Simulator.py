@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in Vermont: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Saint Albans': 50, 'Burlington': 50, 'Essex Junction': 50, 'Shelburne': 50, 'Swanton': 50, 'Enosburg Falls': 50, 'Vergennes': 50, 'Morrisville': 50, 'Montpelier': 50, 'Newport': 50, 'Barton': 50, 'Middlebury': 50, 'Orleans': 50, 'Rutland': 50, 'Groton': 50, 'Island Pond': 50, 'St. Johnsbury': 50, 'Marshfield': 50, 'Woodstock': 50, 'Ludlow': 50, 'Alburgh': 50, 'North Hero': 50, 'Grand Isle': 50, 'Isle La Motte': 50, 'Barre': 50, 'Bennington': 50, 'Bradford': 50, 'White River Junction': 50, 'Brattleboro': 50, 'Springfield': 50, 'Windsor': 50}
+CITY_PVI_REFERENCE = {'Saint Albans': 53, 'Burlington': 24, 'Essex Junction': 60, 'Shelburne': 58, 'Swanton': 53, 'Enosburg Falls': 51, 'Vergennes': 60, 'Morrisville': 62, 'Montpelier': 29, 'Newport': 55, 'Barton': 52, 'Middlebury': 51, 'Orleans': 56, 'Rutland': 50, 'Groton': 55, 'Island Pond': 63, 'St. Johnsbury': 61, 'Marshfield': 51, 'Woodstock': 63, 'Ludlow': 63, 'Alburgh': 58, 'North Hero': 62, 'Grand Isle': 53, 'Isle La Motte': 49, 'Barre': 54, 'Bennington': 61, 'Bradford': 55, 'White River Junction': 58, 'Brattleboro': 58, 'Springfield': 51, 'Windsor': 56}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

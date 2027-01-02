@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in SouthernCalifornia: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Carlsbad': 50, 'Ventura': 50, 'San Diego': 50, 'Riverside': 50, 'Bombay Beach': 50, 'Los Angeles': 50, 'Irvine': 50, 'Avalon': 50, 'Santa Rosa Indian Reservation': 50, 'Santa Cruz Island': 50, 'Santa Barbara': 50, 'Santa Maria': 50, 'Big Bear Lake': 50, 'Pismo Beach': 50, 'Bakersfield': 50, 'San Luis Obispo': 50, 'El Centro': 50, 'Paso Robles': 50, 'Apple Valley': 50, 'Kettleman City': 50, 'San Clemente Island': 50, 'Barstow': 50, 'Palm Springs': 50, 'Delano': 50, 'San Bernardino': 50, 'Tehachapi': 50}
+CITY_PVI_REFERENCE = {'Carlsbad': 53, 'Ventura': 62, 'San Diego': 59, 'Riverside': 52, 'Bombay Beach': 57, 'Los Angeles': 33, 'Irvine': 51, 'Avalon': 61, 'Santa Rosa Indian Reservation': 52, 'Santa Cruz Island': 50, 'Santa Barbara': 50, 'Santa Maria': 52, 'Big Bear Lake': 63, 'Pismo Beach': 60, 'Bakersfield': 58, 'San Luis Obispo': 50, 'El Centro': 55, 'Paso Robles': 64, 'Apple Valley': 60, 'Kettleman City': 60, 'San Clemente Island': 60, 'Barstow': 57, 'Palm Springs': 50, 'Delano': 48, 'San Bernardino': 53, 'Tehachapi': 64}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

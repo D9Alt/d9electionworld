@@ -90,7 +90,7 @@ import html
 #   from its county (e.g. Houston vs Harris County, College Station vs Brazos).
 # - There is no Weaverville-style hub city in WestVirginia: the hub boost is disabled.
 #
-CITY_PVI_REFERENCE = {'Moundsville': 50, 'Wheeling': 50, 'Parkersburg': 50, 'Clarksburg': 50, 'Harpers Ferry': 50, 'Martinsburg': 50, 'Point Pleasant': 50, 'Moorefield': 50, 'Morgantown': 50, 'Elkins': 50, 'Buckhannon': 50, 'Spencer': 50, 'Sutton': 50, 'Huntington': 50, 'Lewisburg': 50, 'Ripley': 50, 'Charleston': 50, 'Summersville': 50, 'Welch': 50, 'Logan': 50, 'Hurricane': 50, 'Fayetteville': 50, 'Princeton': 50, 'Beckley': 50, 'Alderson': 50}
+CITY_PVI_REFERENCE = {'Moundsville': 48, 'Wheeling': 49, 'Parkersburg': 60, 'Clarksburg': 48, 'Harpers Ferry': 63, 'Martinsburg': 49, 'Point Pleasant': 58, 'Moorefield': 53, 'Morgantown': 31, 'Elkins': 57, 'Buckhannon': 59, 'Spencer': 63, 'Sutton': 62, 'Huntington': 62, 'Lewisburg': 50, 'Ripley': 53, 'Charleston': 26, 'Summersville': 59, 'Welch': 53, 'Logan': 63, 'Hurricane': 57, 'Fayetteville': 59, 'Princeton': 51, 'Beckley': 54, 'Alderson': 49}
 
 IDEOLOGY_ISSUES = [
     ("Abortion", "social"),

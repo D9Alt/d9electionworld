@@ -30,8 +30,8 @@ def next_governor_year(rules, year):
 
 
 def install(sim, world_id):
-    rules = QUIRKS.get(world_id)
-    if not rules or getattr(sim, '_quirks_installed', False):
+    rules = QUIRKS.get(world_id, {})
+    if world_id == 'norcal' or getattr(sim, '_quirks_installed', False):
         return
     sim._quirks_installed = True
     original_limit = sim.term_limit_reached
@@ -42,19 +42,39 @@ def install(sim, world_id):
     def term_limit_reached(person, office):
         if person is None:
             return False
-        if office == 'Governor' and governor_limits:
+        if office in ('Representative','Senator'):
+            return False
+        if office == 'Governor':
             state = person.get('home_state')
-            if state in governor_limits or '*' in governor_limits:
-                limit = governor_limits.get(state, governor_limits.get('*'))
-                return limit is not None and person.get('terms', 0) >= limit
-        if office in congressional:
-            return person.get('terms', 0) >= congressional[office]
+            limit = governor_limits.get(state, governor_limits.get('*', 2))
+            if world_id == 'south-carolina' or limit is None:
+                return False
+            completed = person.get('completed_full_terms', 0)
+            start = person.get('term_start', person.get('last_elected', person.get('first_elected', sim.current_year)))
+            end = person.get('term_end', person.get('next_election', start))
+            if end-start >= 4 and sim.current_year >= end:
+                completed += 1
+            if 'completed_full_terms' not in person:
+                # Reconstruct completed full terms from actual election dates, never terms count.
+                wins = sorted({r['year'] for seat,rows in sim.history.get('election_history',{}).items() if seat.startswith('Governor | ') for r in rows if r.get('winner')==person.get('name')})
+                completed = sum(next_governor_year(rules,y)-y >= 4 and next_governor_year(rules,y)<=sim.current_year for y in wins)
+            return completed >= 2
         return original_limit(person, office)
 
     def save_officeholder(store, key, winner, previous, office, next_election, winning_percent):
         if office == 'Governor' and 'governor_schedule' in rules:
             next_election = next_governor_year(rules, sim.current_year)
-        return original_save(store, key, winner, previous, office, next_election, winning_percent)
+        completed = previous.get('completed_full_terms', 0) if previous and previous.get('name')==winner.get('name') else 0
+        if previous and previous.get('name')==winner.get('name'):
+            start = previous.get('term_start', previous.get('last_elected', sim.current_year))
+            end = previous.get('term_end', previous.get('next_election', start))
+            if end-start >= 4 and sim.current_year >= end:
+                completed += 1
+        result = original_save(store, key, winner, previous, office, next_election, winning_percent)
+        if office == 'Governor':
+            store[key].update(completed_full_terms=completed, term_start=sim.current_year, term_end=next_election)
+            sim.history['politicians'][winner['name']].update(store[key])
+        return result
 
     sim.term_limit_reached = term_limit_reached
     sim.save_officeholder = save_officeholder
